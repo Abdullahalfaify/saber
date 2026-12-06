@@ -321,6 +321,18 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
   .exam-top{gap:6px}
 }
 @media (min-width:1100px){.wrap{max-width:1080px}.top .in{max-width:1080px}}
+
+/* الشريط العلوي لا يتجاوز عرض الشاشة */
+.top{width:100%;left:0;right:0}
+.top .in{overflow:hidden}
+.logo{min-width:0;flex-shrink:1}
+#topInfo{min-width:0;flex-shrink:0}
+html{overflow-x:hidden}
+@media (max-width:359px){.logo>div:last-child{display:none}}
+@media (max-width:430px){
+  #topInfo .lbl{display:none}
+  .chip{padding:4px 10px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -994,7 +1006,7 @@ async function flush(){
 function syncBadge(){ const el=document.getElementById("sync"); if(!el) return;
   if(!SERVER){ el.innerHTML=""; return; }
   const pending=Object.keys(DB.dirty).length;
-  el.innerHTML = pending ? (syncing?"⏳ إرسال":"📶 بانتظار النت") : "☁️ محفوظة"; el.title = pending? "ستُرسل نتيجتك للمعلم عند توفر الإنترنت" : "نتيجتك محفوظة عند المعلم";
+  el.innerHTML = pending ? (syncing?"⏳<span class=\"lbl\"> إرسال</span>":"📶<span class=\"lbl\"> بانتظار النت</span>") : "☁️<span class=\"lbl\"> محفوظة</span>"; el.title = pending? "ستُرسل نتيجتك للمعلم عند توفر الإنترنت" : "نتيجتك محفوظة عند المعلم";
 }
 addEventListener("online",flush); setInterval(flush,60000);
 const sid = (cls,name)=> cls+"|"+name;
@@ -1101,7 +1113,7 @@ function renderNames(f){
 function curStudent(){ return DB.session && student(DB.session); }
 function studentTop(st){
   const o=overall(st); const tp=o.pts+smStats(st).pts;
-  setTop(`<span class="chip" id="sync" style="font-size:13px"></span><span class="chip">${ICONS.star}<b>${tp}</b> نقطة</span>
+  setTop(`<span class="chip" id="sync" style="font-size:13px"></span><span class="chip">${ICONS.star}<b>${tp}</b><span class="lbl"> نقطة</span></span>
     <button class="iconbtn" title="الرئيسية" id="tHome">${ICONS.home}</button>
     <button class="iconbtn" title="تسجيل الخروج" id="tOut">${ICONS.out}</button>`);
   document.getElementById("tHome").onclick=viewHome;
