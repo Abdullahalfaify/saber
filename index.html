@@ -1304,7 +1304,7 @@ function mergeStudents(incoming){
 
 /* ===================== لوحة المعلم ===================== */
 let teacherOK=false, tFilter="all", tUnit=0;
-let TROLE=null;
+let TROLE=null, OLDSRV=false;
 function teacherLogin(){
   const m=document.createElement("div"); m.className="modal";
   let sel=DB.lastTeacher && acct(DB.lastTeacher) ? DB.lastTeacher : ACCOUNTS[0].user;
@@ -1350,8 +1350,11 @@ function teacherLogin(){
     }
     if(!p) return showErr("اكتب كلمة المرور.");
     if(SERVER){ go.textContent="جارٍ جلب التقارير...";
-      try{ const r=await call("teacherData",u,p); go.textContent="دخول";
-        if(r===null) return showErr("كلمة المرور غير صحيحة.");
+      try{ let r=await call("teacherData",u,p); go.textContent="دخول";
+        // توافق مع كود الجدول القديم (قبل إضافة الحسابات) حتى يُحدَّث
+        if(r===null && a.role==="admin" && p===ADMIN_PASS){ const r2=await call("teacherData","أبو نواف",p).catch(()=>null);
+          if(r2!==null){ OLDSRV=true; enter(u,r2,"admin",false); TCREDS.u="أبو نواف"; return; } }
+        if(r===null) return showErr(a.role==="viewer" ? "كلمة المرور غير صحيحة. إذا كان هذا أول دخول لك فتأكد أن مشرف المنصة حدّث كود جدول Google." : "كلمة المرور غير صحيحة.");
         let role=a.role; try{ const d=JSON.parse(r); if(d.role) role=d.role; }catch(e){}
         return enter(u,r,role,false); }
       catch(e){ go.textContent="دخول";
@@ -1396,7 +1399,7 @@ function allRows(){
 async function refreshTeacher(){ if(!SERVER||!TCREDS) return; try{ const r=await call("teacherData",TCREDS.u,TCREDS.p); if(r){ setTeacherData(r); DB.tcache={r,t:Date.now()}; saveDB(); TOFF=null; viewTeacher(); toast("تم تحديث التقارير"); } }catch(e){ toast("تعذّر الاتصال بالإنترنت"); } }
 function viewTeacher(){ scrollTo(0,0);
   if(!teacherOK) return teacherLogin();
-  setTop(`<span class="chip">${ICONS.users}<span class="lbl"> ${(acct(TCREDS&&TCREDS.u)||ACCOUNTS[0]).title}:</span> ${esc((TCREDS&&TCREDS.u)||ACCOUNTS[0].user)}</span><button class="iconbtn" title="خروج" id="tOut">${ICONS.out}</button>`);
+  setTop(`<span class="chip">${ICONS.users}<span class="lbl"> ${(acct(TCREDS&&TCREDS.u)||ACCOUNTS[0]).title}:</span> ${esc(OLDSRV?ACCOUNTS[0].user:((TCREDS&&TCREDS.u)||ACCOUNTS[0].user))}</span><button class="iconbtn" title="خروج" id="tOut">${ICONS.out}</button>`);
   document.getElementById("tOut").onclick=()=>{teacherOK=false;TCREDS=null;TROLE=null;viewLogin();};
   const rows=allRows().filter(r=>tFilter==="all"||r.s.cls===tFilter);
   const active=rows.filter(r=>r.o.ans>0);
@@ -1407,6 +1410,7 @@ function viewTeacher(){ scrollTo(0,0);
     : tUnit? `<th>أُجيب</th><th>دقة أول محاولة</th><th>إتقان</th><th>نقاط</th>${UNITS[tUnit-1].objs.map((_,k)=>`<th>هدف ${k+1}</th>`).join("")}`
                     : `${UNITS.map(U=>`<th>و${U.id}: إنجاز</th>`).join("")}<th>التعليمي: الإنجاز</th><th>التعليمي: الإتقان</th><th>الذكي: مكتملة</th><th>الذكي: المتوسط</th><th>الخروج</th><th>مجموع النقاط</th>`;
   $app.innerHTML=`
+  ${OLDSRV?`<div class="card noprint" style="border:1.5px solid #d64545;background:#fff5f5;margin-bottom:12px"><b>كود جدول Google قديم</b><p class="muted" style="font-size:15px">دخلت بالكود القديم مؤقتًا. حتى يعمل حسابا المعلمَين، الصق الكود الجديد في Apps Script ثم انشر «إصدارًا جديدًا».</p></div>`:""}
   ${TOFF?`<div class="card noprint" style="border:1.5px solid #e0b84a;background:#fffaf0;margin-bottom:12px"><b>تعرض الآن آخر تقرير محفوظ (${fmtDate(TOFF)})</b><p class="muted" style="font-size:15px">شبكة الإنترنت الحالية تحجب الاتصال بجدول Google، فلا تظهر النتائج الجديدة. اتصل بشبكة أخرى، أو بيانات الجوال، ثم اضغط «تحديث». نتائج الطلاب لا تضيع؛ فهي محفوظة في أجهزتهم وتصل متى اتصلوا بشبكة لا تحجب Google.</p></div>`:""}
   <div class="row" style="justify-content:space-between"><h1>تقارير الطلاب</h1>
     <div class="row noprint">
