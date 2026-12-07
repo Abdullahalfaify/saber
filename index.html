@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <meta name="theme-color" content="#1c3657">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1263,11 +1263,20 @@ function confetti(){
 }
 
 /* ===================== ملفات النتائج ===================== */
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
+async function saveFile(name,content,type){
+  const standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+  if((standalone||isIOS()) && navigator.canShare){
+    try{ const f=new File([content],name,{type}); if(navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return; } }
+    catch(e){ if(e && e.name==="AbortError") return; }
+  }
+  download(name,content,type);
+}
 function download(name,content,type){ const b=new Blob([content],{type}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
 function safeName(s){ return s.replace(/[^؀-ۿ0-9a-zA-Z _.-]/g,"").replace(/\s+/g," ").trim(); }
 function exportStudentFile(st){
   const data={app:"saber-lc11",v:1,exported:Date.now(),students:{[sid(st.cls,st.name)]:st}};
-  download(safeName("نتيجة "+st.name+" فصل "+st.cls)+".json", JSON.stringify(data), "application/json");
+  saveFile(safeName("نتيجة "+st.name+" فصل "+st.cls)+".json", JSON.stringify(data), "application/json");
   toast("تم حفظ ملف نتيجتك، سلّمه لمعلمك");
 }
 function mergeStudents(incoming){
@@ -1366,9 +1375,9 @@ function viewTeacher(){ scrollTo(0,0);
   $app.querySelectorAll("a[data-id]").forEach(a=>a.onclick=e=>{e.preventDefault();studentReport(a.dataset.id);});
   $app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>confirmDelete(b.dataset.del));
   document.getElementById("xcsv").onclick=()=>exportExcel(rows);
-  document.getElementById("xprint").onclick=()=>print();
+  document.getElementById("xprint").onclick=printReport;
   if(SERVER){ document.getElementById("xref").onclick=refreshTeacher; return; }
-  document.getElementById("xbak").onclick=()=>{download("نسخة احتياطية سابر "+new Date().toISOString().slice(0,10)+".json",JSON.stringify({app:"saber-lc11",v:1,exported:Date.now(),students:DB.students}),"application/json");};
+  document.getElementById("xbak").onclick=()=>{saveFile("نسخة احتياطية سابر "+new Date().toISOString().slice(0,10)+".json",JSON.stringify({app:"saber-lc11",v:1,exported:Date.now(),students:DB.students}),"application/json");};
   const fi=document.getElementById("fimp"); document.getElementById("ximp").onclick=()=>fi.click();
   fi.onchange=async()=>{ let tot=0; for(const f of fi.files){ try{ const d=JSON.parse(await f.text()); if(d.students) tot+=mergeStudents(d.students);}catch(e){ toast("تعذّرت قراءة الملف: "+f.name);} } toast("تم استيراد بيانات "+tot+" طالب"); viewTeacher(); };
 }
@@ -1408,6 +1417,36 @@ function studentReport(id){
   </div>`;
   document.body.appendChild(m); document.getElementById("mc").onclick=()=>m.remove(); m.onclick=e=>{if(e.target===m)m.remove();};
 }
+const PRINT_CSS=`@page{size:A4 landscape;margin:10mm}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:"Noto Naskh Arabic","Sakkal Majalla","Traditional Arabic","Geeza Pro",serif;color:#16263f;margin:0;padding:16px;background:#fff;font-size:13px;line-height:1.6}
+.ph{display:flex;align-items:center;gap:12px;border-bottom:3px solid #1c3657;padding-bottom:8px;margin-bottom:10px}
+.ph img{width:46px;height:54px;border-radius:8px;background:#1c3657;object-fit:contain}
+.ph h1{font-size:19px;margin:0}.ph p{margin:0;color:#5d6b80;font-size:12px}
+.kpis{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.kpi{border:1px solid #d5dee8;border-radius:8px;padding:4px 10px}.kpi b{font-size:16px;margin-left:4px}.kpi span{color:#5d6b80;font-size:11px}
+.card{border:1px solid #d5dee8;border-radius:8px;padding:8px 10px;margin:8px 0;break-inside:avoid}.card h3{font-size:13px;margin:0 0 6px}
+.objs{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.obj{display:flex;justify-content:space-between;gap:8px;font-size:11px;border-bottom:1px dotted #d5dee8}.obj p{margin:0}.obj .bar{display:none}.pct{font-weight:700;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:10.5px}th,td{border:1px solid #c9d4e0;padding:3px 4px;text-align:center}th{background:#1c3657;color:#fff}
+td:nth-child(2),th:nth-child(2){text-align:right;white-space:nowrap}tr:nth-child(even) td{background:#f5f8fb}thead{display:table-header-group}tr{break-inside:avoid}
+.pill{font-weight:700}.p1{color:#a12d2d}.p2{color:#8a6200}.p3{color:#16703d}.p0{color:#8a9694}
+.tip{background:#eef8f3;border:1px solid #5cd6a6;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.tip button{font:inherit;font-weight:700;background:#1c3657;color:#fff;border:0;border-radius:10px;padding:8px 18px;margin-top:6px}
+@media print{.tip{display:none}body{padding:0}}`;
+function printReport(){
+  const pick=[...$app.querySelectorAll(".kpis, .card, .tbl-wrap")];
+  const parts=pick.map(n=>{ const c=n.cloneNode(true); c.querySelectorAll(".noprint,button,input").forEach(x=>x.remove());
+    c.querySelectorAll("a").forEach(a=>a.replaceWith(document.createTextNode(a.textContent))); return c.outerHTML; }).join("");
+  const view = tUnit===6? "سابر الذكي" : tUnit? UNITS[tUnit-1].name : "ملخص سابر التعليمي وسابر الذكي";
+  const scope = tFilter==="all"? "جميع الفصول" : clsLabel(tFilter);
+  const date = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{year:"numeric",month:"long",day:"numeric"});
+  const title = "تقرير منصة سابر - "+view+" - "+scope;
+  const html=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PRINT_CSS}</style></head><body>
+  <div class="tip">إذا لم تظهر نافذة الطباعة تلقائيًّا فاضغط الزر، أو من زر المشاركة في المتصفح اختر «طباعة»، ومنها يمكنك الحفظ بصيغة PDF.<br><button onclick="print()">طباعة التقرير</button></div>
+  <div class="ph">${LOGO?`<img src="${LOGO}" alt="">`:""}<div><h1>منصة سابر: ${esc(view)}</h1><p>${esc(scope)}، ${esc(date)}، مشرف المنصة: أبو نواف</p></div></div>
+  ${parts}<script>setTimeout(function(){try{print()}catch(e){}},700)<\/script></body></html>`;
+  let w=null; try{ w=window.open(URL.createObjectURL(new Blob([html],{type:"text/html"})),"_blank"); }catch(e){}
+  if(!w){ saveFile(safeName(title)+".html",html,"text/html"); toast("تم تجهيز التقرير، افتحه ثم اختر «طباعة»"); }
+}
 function exportExcel(rows){
   // ملف Excel (‎.xls‎ بصيغة HTML) يفتح مباشرة في Excel مع دعم العربية
   const objHead=[]; UNITS.forEach(U=>U.objs.forEach((_,k)=>objHead.push(`و${U.id}-هدف${k+1}`)));
@@ -1415,7 +1454,7 @@ function exportExcel(rows){
   const body=rows.map((r,i)=>[i+1,r.s.name,clsLabel(r.s.cls),...r.us.flatMap(u=>[u.answered,u.mastery,u.accuracy,u.pts]),r.o.completion,r.o.accuracy,r.o.mastery,r.o.pts,r.o.done,...r.us.flatMap(u=>u.objs.map(o=>o.pct)),...(m=>[m.done,m.avg,m.best,m.qPct,m.vPct,m.ans,m.pts,m.viol,...SM_TOPICS_Q.map(t=>m.topics&&m.topics[t]!=null?m.topics[t]:""),...SM_TOPICS_V.map(t=>m.topics&&m.topics[t]!=null?m.topics[t]:""),r.o.pts+m.pts])(r.sm||smStats({})),r.s.last?fmtDate(r.s.last):""]);
   const title=`منصة سابر - تقرير سابر التعليمي وسابر الذكي - ${tFilter==="all"?"جميع الفصول":clsLabel(tFilter)} - ${new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn")}`;
   const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>تقرير سابر</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><style>td,th{border:1px solid #999;padding:4px;font-family:Arial}th{background:#1c3657;color:#fff}</style></head><body dir="rtl"><table><tr><th colspan="${H.length}" style="font-size:16px">${esc(title)}</th></tr><tr>${H.map(h=>`<th>${esc(h)}</th>`).join("")}</tr>${body.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></body></html>`;
-  download(safeName("تقرير سابر "+(tFilter==="all"?"جميع الفصول":"فصل "+tFilter)+" "+new Date().toISOString().slice(0,10))+".xls","﻿"+html,"application/vnd.ms-excel");
+  saveFile(safeName("تقرير سابر "+(tFilter==="all"?"جميع الفصول":"فصل "+tFilter)+" "+new Date().toISOString().slice(0,10))+".xls","﻿"+html,"application/vnd.ms-excel");
   toast("تم تصدير التقرير");
 }
 
