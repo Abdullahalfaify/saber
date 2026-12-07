@@ -1307,15 +1307,19 @@ function teacherLogin(){
     const err=document.getElementById("terr");
     if(SERVER){ err.classList.add("hidden"); document.getElementById("tgo").textContent="جارٍ جلب التقارير...";
       try{ const r=await call("teacherData",u,p); if(r===null){ err.textContent="اسم المستخدم أو الرمز السري غير صحيح"; err.classList.remove("hidden"); document.getElementById("tgo").textContent="دخول"; return; }
-        TCREDS={u,p}; setTeacherData(r); teacherOK=true; m.remove(); viewTeacher(); }
-      catch(e){ err.textContent="تعذّر الاتصال بالإنترنت. حاول مرة أخرى."; err.classList.remove("hidden"); document.getElementById("tgo").textContent="دخول"; }
+        TCREDS={u,p}; setTeacherData(r); DB.tcache={r,t:Date.now()}; saveDB(); TOFF=null; teacherOK=true; m.remove(); viewTeacher(); }
+      catch(e){
+        // الشبكة تحجب جدول Google: نعرض آخر تقرير محفوظ على هذا الجهاز
+        if(u===TEACHER.user && p===TEACHER.pass && DB.tcache){ TCREDS={u,p}; setTeacherData(DB.tcache.r); TOFF=DB.tcache.t; teacherOK=true; m.remove(); viewTeacher(); return; }
+        err.innerHTML=(u===TEACHER.user && p===TEACHER.pass)? "تعذّر الوصول إلى جدول Google من هذه الشبكة، ولا يوجد تقرير محفوظ على هذا الجهاز بعد. افتح التقارير مرة واحدة من شبكة أخرى (بيانات الجوال مثلًا)، وبعدها يُحفظ آخر تقرير ويظهر حتى على شبكة المدرسة." : "اسم المستخدم أو الرمز السري غير صحيح";
+        err.classList.remove("hidden"); document.getElementById("tgo").textContent="دخول"; }
       return; }
     if(u===TEACHER.user && p===TEACHER.pass){ teacherOK=true; m.remove(); viewTeacher(); } else err.classList.remove("hidden"); };
   document.getElementById("tgo").onclick=go; document.getElementById("tp").onkeydown=e=>{if(e.key==="Enter")go();};
   document.getElementById("tc").onclick=()=>m.remove(); m.onclick=e=>{if(e.target===m)m.remove();};
   document.getElementById("tp").focus();
 }
-let TCREDS=null, SROWS=null, HIDDEN=new Set();
+let TOFF=null; let TCREDS=null, SROWS=null, HIDDEN=new Set();
 function setTeacherData(r){ const d=JSON.parse(r); if(Array.isArray(d)){ SROWS=d; } else { SROWS=d.rows||[]; HIDDEN=new Set(d.hidden||[]); } }
 function isHidden(id){ return HIDDEN.has(id) || (DB.hidden||[]).includes(id); }
 function allRows(){
@@ -1330,7 +1334,7 @@ function allRows(){
   }
   return Object.values(map).filter(r=>!isHidden(r.id)).sort((a,b)=> (+a.s.cls||99)-(+b.s.cls||99) || a.s.name.localeCompare(b.s.name,"ar"));
 }
-async function refreshTeacher(){ if(!SERVER||!TCREDS) return; try{ const r=await call("teacherData",TCREDS.u,TCREDS.p); if(r){ setTeacherData(r); viewTeacher(); toast("تم تحديث التقارير"); } }catch(e){ toast("تعذّر الاتصال بالإنترنت"); } }
+async function refreshTeacher(){ if(!SERVER||!TCREDS) return; try{ const r=await call("teacherData",TCREDS.u,TCREDS.p); if(r){ setTeacherData(r); DB.tcache={r,t:Date.now()}; saveDB(); TOFF=null; viewTeacher(); toast("تم تحديث التقارير"); } }catch(e){ toast("تعذّر الاتصال بالإنترنت"); } }
 function viewTeacher(){ scrollTo(0,0);
   if(!teacherOK) return teacherLogin();
   setTop(`<span class="chip">${ICONS.users} مشرف المنصة: أبو نواف</span><button class="iconbtn" title="خروج" id="tOut">${ICONS.out}</button>`);
@@ -1344,6 +1348,7 @@ function viewTeacher(){ scrollTo(0,0);
     : tUnit? `<th>أُجيب</th><th>دقة أول محاولة</th><th>إتقان</th><th>نقاط</th>${UNITS[tUnit-1].objs.map((_,k)=>`<th>هدف ${k+1}</th>`).join("")}`
                     : `${UNITS.map(U=>`<th>و${U.id}: إنجاز</th>`).join("")}<th>التعليمي: الإنجاز</th><th>التعليمي: الإتقان</th><th>الذكي: مكتملة</th><th>الذكي: المتوسط</th><th>الخروج</th><th>مجموع النقاط</th>`;
   $app.innerHTML=`
+  ${TOFF?`<div class="card noprint" style="border:1.5px solid #e0b84a;background:#fffaf0;margin-bottom:12px"><b>تعرض الآن آخر تقرير محفوظ (${fmtDate(TOFF)})</b><p class="muted" style="font-size:15px">شبكة الإنترنت الحالية تحجب الاتصال بجدول Google، فلا تظهر النتائج الجديدة. اتصل بشبكة أخرى، أو بيانات الجوال، ثم اضغط «تحديث». نتائج الطلاب لا تضيع؛ فهي محفوظة في أجهزتهم وتصل متى اتصلوا بشبكة لا تحجب Google.</p></div>`:""}
   <div class="row" style="justify-content:space-between"><h1>تقارير الطلاب</h1>
     <div class="row noprint">
       <button class="btn btn-primary" id="xcsv">${ICONS.dl} تصدير Excel</button>
