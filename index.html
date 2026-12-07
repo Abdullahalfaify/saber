@@ -1310,7 +1310,7 @@ function teacherLogin(){
   let sel=DB.lastTeacher && acct(DB.lastTeacher) ? DB.lastTeacher : ACCOUNTS[0].user;
   let mode="login"; // login | create
   m.innerHTML=`<div class="card"><div class="row" style="gap:10px;color:var(--brand)">${ICONS.lock}<h2 style="color:var(--ink)">دخول المشرف والمعلمين</h2></div>
-    <div class="field"><span>اختر حسابك</span><div class="accts">${ACCOUNTS.map(a=>`<button class="acct" data-u="${esc(a.user)}"><b>${esc(a.user)}</b><small>${a.title}${a.role==="viewer"?"، اطلاع فقط":""}</small></button>`).join("")}</div></div>
+    <div class="field"><span>اختر حسابك</span><div class="accts">${ACCOUNTS.map(a=>`<button class="acct" data-u="${esc(a.user)}"><b>${esc(a.user)}</b></button>`).join("")}</div></div>
     <div id="pwBox"></div>
     <div class="err hidden" id="terr"></div>
     <div class="row" style="margin-top:16px"><button class="btn btn-primary" id="tgo">دخول</button><button class="btn btn-ghost" id="tc">إلغاء</button></div></div>`;
