@@ -1068,7 +1068,7 @@ function toast(m){const t=document.createElement("div");t.className="toast";t.te
 function pcls(p){return p>=85?"p3":p>=60?"p2":p>0?"p1":"p0";}
 function setTop(html){document.getElementById("topInfo").innerHTML=html||"";}
 document.getElementById("logoSmall").innerHTML=logoHTML();
-function classList(){ const base=["1","2","3","4","5","6","7","8","9","10","11"]; Object.keys(STUDENTS).forEach(k=>{ if(!base.includes(k)) base.push(k); }); return base; }
+function classList(){ const base=["1","2","3","4","5","6","7","8","9","10","11","تجربة"]; Object.keys(STUDENTS).forEach(k=>{ if(!base.includes(k)) base.push(k); }); return base; }
 
 /* ===================== شاشة الدخول ===================== */
 let pick={cls:null,name:null};
@@ -1098,7 +1098,7 @@ function viewLogin(){
   <div class="teacher-link"><button id="tlink">دخول المشرف والمعلمين</button></div>`;
   $app.querySelectorAll(".cls").forEach(b=>b.onclick=()=>{pick.cls=b.dataset.c;pick.name=null;viewLogin();setTimeout(()=>document.getElementById("nameStep")?.scrollIntoView({behavior:"smooth",block:"start"}),50);});
   if(pick.cls) renderNames("");
-  const q=document.getElementById("q"); if(q && (STUDENTS[pick.cls]||[]).length) q.oninput=()=>renderNames(q.value.trim());
+  const q=document.getElementById("q"); if(q && pick.cls!=="تجربة" && (STUDENTS[pick.cls]||[]).length) q.oninput=()=>renderNames(q.value.trim());
   document.getElementById("go").onclick=async()=>{ if(!pick.cls||!pick.name) return;
     const st=ensureStudent(pick.cls,pick.name); const id=sid(pick.cls,pick.name); DB.session=id; saveDB();
     if(SERVER){ const g=document.getElementById("go"); g.disabled=true; g.textContent="جارٍ تحميل تقدّمك...";
@@ -1109,11 +1109,11 @@ function viewLogin(){
 }
 function clsLabel(c){ return /^\d+$/.test(c) ? "الأول/"+c : c; }
 function renderNames(f){
-  const box=document.getElementById("names"); const list=(STUDENTS[pick.cls]||[]).filter(n=>!(DB.hidden||[]).includes(sid(pick.cls,n)));
+  const box=document.getElementById("names"); const list=(pick.cls==="تجربة"?[]:(STUDENTS[pick.cls]||[])).filter(n=>!(DB.hidden||[]).includes(sid(pick.cls,n)));
   const norm=s=>s.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
   const shown=list.filter(n=>!f||norm(n).includes(norm(f)));
-  if(!list.length){ box.innerHTML=`<div class="empty" style="grid-column:1/-1">لم تُضف أسماء هذا الفصل بعد. اكتب اسمك الثلاثي ثم اضغط «ابدأ التدريب».</div>`;
-    const q=document.getElementById("q"); q.placeholder="اكتب اسمك الثلاثي"; q.oninput=()=>{pick.name=q.value.trim().replace(/\s+/g," ")||null; document.getElementById("go").disabled=!(pick.name&&pick.name.split(" ").length>=2);}; return; }
+  if(!list.length){ box.innerHTML=`<div class="empty" style="grid-column:1/-1">${pick.cls==="تجربة"?"فصل التجربة: اكتب اسمك ثم اضغط «ابدأ التدريب».":"لم تُضف أسماء هذا الفصل بعد. اكتب اسمك الثلاثي ثم اضغط «ابدأ التدريب»."}</div>`;
+    const q=document.getElementById("q"); q.placeholder=pick.cls==="تجربة"?"اكتب اسمك":"اكتب اسمك الثلاثي"; q.oninput=()=>{pick.name=q.value.trim().replace(/\s+/g," ")||null; document.getElementById("go").disabled=!(pick.name&&(pick.cls==="تجربة"||pick.name.split(" ").length>=2));}; return; }
   box.innerHTML = shown.length? shown.map(n=>`<button class="nm ${pick.name===n?'on':''}" data-n="${esc(n)}"><span class="av">${esc(n.trim()[0]||"")}</span>${esc(n)}</button>`).join("") : `<div class="empty" style="grid-column:1/-1">لا توجد نتائج مطابقة</div>`;
   box.querySelectorAll(".nm").forEach(b=>b.onclick=()=>{pick.name=b.dataset.n; box.querySelectorAll(".nm").forEach(x=>x.classList.toggle("on",x===b)); document.getElementById("go").disabled=false;});
 }
