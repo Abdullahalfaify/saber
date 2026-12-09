@@ -335,6 +335,48 @@ html{overflow-x:hidden}
   .chip{padding:4px 10px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== اختيار المرحلة ===== */
+.stages{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stage{position:relative;overflow:hidden;border-radius:22px;padding:20px 18px 18px;color:#fff;text-align:right;display:flex;flex-direction:column;gap:4px;min-height:178px;
+  box-shadow:0 12px 26px rgba(16,35,63,.20);transition:transform .28s cubic-bezier(.2,.8,.3,1.2),box-shadow .28s,filter .28s;isolation:isolate}
+.stage.s1{background:linear-gradient(145deg,#1b3358 0%,#24507e 60%,#2a6f95 100%)}
+.stage.s2{background:linear-gradient(145deg,#10343f 0%,#176a72 55%,#2fa58c 100%)}
+.stage::before{content:"";position:absolute;inset:auto -40px -60px auto;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%);z-index:-1;transition:transform .5s}
+.stage:hover{transform:translateY(-4px)}
+.stage:hover::before{transform:scale(1.25)}
+.stage:active{transform:scale(.97)}
+.stage .num{position:absolute;left:14px;top:2px;font-size:96px;line-height:1;font-weight:800;color:rgba(255,255,255,.10);z-index:-1;font-family:var(--font)}
+.stage .st-ic{width:58px;height:58px;border-radius:18px;background:rgba(255,255,255,.14);display:grid;place-items:center;margin-bottom:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.stage .st-ic svg{width:34px;height:34px;color:#6be2b8}
+.stage .st-t{font-size:23px;font-weight:800}
+.stage .st-d{font-size:14.5px;opacity:.88;line-height:1.7}
+.stage .tick{position:absolute;left:14px;bottom:14px;width:30px;height:30px;border-radius:50%;background:#6be2b8;color:#0d3b2e;display:grid;place-items:center;transform:scale(0);transition:transform .3s cubic-bezier(.2,.8,.3,1.5)}
+.stage .tick svg{width:18px;height:18px}
+.stage.on{box-shadow:0 0 0 3px #fff,0 0 0 6px #6be2b8,0 16px 30px rgba(16,35,63,.28)}
+.stage.on .tick{transform:scale(1)}
+.stages.picked .stage:not(.on){filter:saturate(.55) brightness(.92);opacity:.8}
+.stage .st-ic{animation:float 3.6s ease-in-out infinite}
+.stage.s2 .st-ic{animation-delay:-1.8s}
+.classes.anim .cls{animation:pop .35s both}
+.classes.anim .cls:nth-child(2){animation-delay:.03s}.classes.anim .cls:nth-child(3){animation-delay:.06s}.classes.anim .cls:nth-child(4){animation-delay:.09s}
+.classes.anim .cls:nth-child(5){animation-delay:.12s}.classes.anim .cls:nth-child(6){animation-delay:.15s}.classes.anim .cls:nth-child(7){animation-delay:.18s}.classes.anim .cls:nth-child(8){animation-delay:.21s}
+.classes.anim .cls:nth-child(9){animation-delay:.24s}.classes.anim .cls:nth-child(10){animation-delay:.27s}.classes.anim .cls:nth-child(n+11){animation-delay:.3s}
+.cls.trial{border-style:dashed}
+.step-anim{animation:pop .35s both}
+/* قفل سابر التعليمي لطلاب الثاني الثانوي */
+.path.locked{order:2;background:linear-gradient(140deg,#5d6b80,#7d8a9c);cursor:not-allowed}
+.path.locked .path-ic{background:rgba(255,255,255,.16)}
+.path.locked .lock-badge{position:absolute;left:16px;top:16px;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.22);border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:700}
+.path.locked .lock-badge svg{width:16px;height:16px}
+.path.locked.shake{animation:shake .45s}
+.note2{display:flex;gap:12px;align-items:flex-start;background:#fff8e8;border:1.5px solid #f0d48a;border-radius:18px;padding:12px 16px;margin:14px 0 4px;animation:pop .4s both}
+.note2 svg{width:26px;height:26px;flex:none;color:#b07d00;margin-top:3px}
+.note2 b{color:#6d4d00}
+.note-ic{width:74px;height:74px;border-radius:22px;margin:0 auto 10px;display:grid;place-items:center;background:linear-gradient(145deg,#176a72,#2fa58c);color:#fff;animation:reveal .45s both}
+.note-ic svg{width:40px;height:40px}
+@media (max-width:430px){.stages{gap:10px}.stage{min-height:160px;padding:16px 14px}.stage .st-t{font-size:20px}.stage .st-d{font-size:13px}.stage .num{font-size:78px}.stage .st-ic{width:50px;height:50px}}
+@media (prefers-reduced-motion:reduce){.stage,.stage .st-ic,.classes.anim .cls,.step-anim,.note2{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -942,6 +984,9 @@ const UNITS = [
 
 /* ===================== الأيقونات ===================== */
 const ICONS = {
+ cap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.3v4.4c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.4"/><path d="M22 9.5v5"/></svg>',
+ check2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+ info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>',
  grammar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="4" rx="1.2"/><rect x="2.5" y="17.5" width="6" height="4" rx="1.2"/><rect x="15.5" y="17.5" width="6" height="4" rx="1.2"/><rect x="9" y="17.5" width="6" height="4" rx="1.2"/><path d="M12 6.5v5M5.5 17.5v-3h13v3M12 11.5v6"/></svg>',
  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M14.5 5.5l3 3"/><circle cx="17" cy="20" r="1" fill="currentColor"/><path d="M12 20h2"/></svg>',
  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/><circle cx="18" cy="3.5" r="1.2" fill="currentColor"/></svg>',
@@ -1068,14 +1113,32 @@ function toast(m){const t=document.createElement("div");t.className="toast";t.te
 function pcls(p){return p>=85?"p3":p>=60?"p2":p>0?"p1":"p0";}
 function setTop(html){document.getElementById("topInfo").innerHTML=html||"";}
 document.getElementById("logoSmall").innerHTML=logoHTML();
-function classList(){ const base=["1","2","3","4","5","6","7","8","9","10","11","تجربة"]; Object.keys(STUDENTS).forEach(k=>{ if(!base.includes(k)) base.push(k); }); return base; }
+/* المراحل: الأول الثانوي فصوله 1-11، والثاني الثانوي فصوله مرمزة 21-29 (21 = الثاني/1) */
+const STAGES={
+  1:{name:"الأول الثانوي", classes:["1","2","3","4","5","6","7","8","9","10","11","تجربة"]},
+  2:{name:"الثاني الثانوي", classes:["21","22","23","24","25","26","27","28","29","تجربة2"]}
+};
+function isTrial(c){ return c==="تجربة"||c==="تجربة2"; }
+function stageOf(c){ c=String(c||""); if(c==="تجربة2") return 2; return (/^\d+$/.test(c) && +c>=21 && +c<=29) ? 2 : 1; }
+function classList(stage){ const base=[...STAGES[1].classes,...STAGES[2].classes]; Object.keys(STUDENTS).forEach(k=>{ if(!base.includes(k)) base.push(k); }); return stage? base.filter(c=>stageOf(c)===+stage) : base; }
+function clsShort(c){ return c==="تجربة2" ? "تجربة" : clsLabel(c); }
+function studentsWord(n){ return n?(n===1?"طالب واحد":n===2?"طالبان":n<=10?n+" طلاب":n+" طالبًا"):""; }
 
 /* ===================== شاشة الدخول ===================== */
-let pick={cls:null,name:null};
-function viewLogin(){
+let pick={stage:null,cls:null,name:null};
+function stageCount(n){ return STAGES[n].classes.filter(c=>!isTrial(c)).reduce((a,c)=>a+(STUDENTS[c]||[]).length,0); }
+function viewLogin(anim){
   if(typeof smExitGuard==="function") smExitGuard();
   setTop("");
-  const cls=classList();
+  if(pick.cls && !pick.stage) pick.stage=stageOf(pick.cls);
+  const cls=pick.stage? classList(pick.stage) : [];
+  const nReal=n=>STAGES[n].classes.filter(c=>!isTrial(c)).length;
+  const sCard=n=>{ const cnt=stageCount(n); return `<button class="stage s${n} ${pick.stage===n?'on':''}" data-s="${n}" aria-pressed="${pick.stage===n}">
+      <span class="num">${n===1?"١":"٢"}</span>
+      <span class="st-ic">${ICONS.cap}</span>
+      <span class="st-t">${STAGES[n].name}</span>
+      <span class="st-d">${nReal(n)===11?"11 فصلًا":nReal(n)+" فصول"}${cnt?"، "+studentsWord(cnt):""}<br>${n===1?"سابر التعليمي وسابر الذكي":"سابر الذكي للقدرات"}</span>
+      <span class="tick">${ICONS.check2}</span></button>`; };
   $app.innerHTML=`
   <section class="hero">
     <div class="big">${logoHTML()}</div>
@@ -1083,10 +1146,14 @@ function viewLogin(){
     <p class="muted">سابر التعليمي لمراجعة الكفايات اللغوية 1-1، وسابر الذكي للتدرب على اختبار القدرات</p>
   </section>
   <div class="card" style="margin-top:14px">
-    <div class="step-title"><span class="n">1</span>اختر فصلك</div>
-    <div class="classes">${cls.map(c=>`<button class="cls ${pick.cls===c?'on':''}" data-c="${esc(c)}">${clsLabel(c)}<small>${(n=>n?(n===1?'طالب واحد':n===2?'طالبان':n<=10?n+' طلاب':n+' طالبًا'):'')((STUDENTS[c]||[]).length)}</small></button>`).join("")}</div>
-    <div id="nameStep" class="${pick.cls?'':'hidden'}">
-      <div class="step-title"><span class="n">2</span>اختر اسمك</div>
+    <div class="step-title"><span class="n">1</span>اختر مرحلتك</div>
+    <div class="stages ${pick.stage?'picked':''}">${sCard(1)}${sCard(2)}</div>
+    <div id="clsStep" class="${pick.stage?'':'hidden'} ${anim==='cls'?'step-anim':''}">
+      <div class="step-title"><span class="n">2</span>اختر فصلك</div>
+      <div class="classes ${anim==='cls'?'anim':''}">${cls.map(c=>`<button class="cls ${isTrial(c)?'trial':''} ${pick.cls===c?'on':''}" data-c="${esc(c)}">${clsShort(c)}<small>${isTrial(c)?"اكتب اسمك":studentsWord((STUDENTS[c]||[]).length)}</small></button>`).join("")}</div>
+    </div>
+    <div id="nameStep" class="${pick.cls?'':'hidden'} ${anim==='name'?'step-anim':''}">
+      <div class="step-title"><span class="n">3</span>${isTrial(pick.cls)||!(STUDENTS[pick.cls]||[]).length?"اكتب اسمك":"اختر اسمك"}</div>
       <input class="search" id="q" placeholder="ابحث عن اسمك..." autocomplete="off">
       <div class="names" id="names"></div>
     </div>
@@ -1096,24 +1163,26 @@ function viewLogin(){
   </div>
   ${installBanner()}
   <div class="teacher-link"><button id="tlink">دخول المشرف والمعلمين</button></div>`;
-  $app.querySelectorAll(".cls").forEach(b=>b.onclick=()=>{pick.cls=b.dataset.c;pick.name=null;viewLogin();setTimeout(()=>document.getElementById("nameStep")?.scrollIntoView({behavior:"smooth",block:"start"}),50);});
+  $app.querySelectorAll(".stage").forEach(b=>b.onclick=()=>{ const n=+b.dataset.s; if(pick.stage===n) return; pick={stage:n,cls:null,name:null}; viewLogin("cls"); setTimeout(()=>document.getElementById("clsStep")?.scrollIntoView({behavior:"smooth",block:"start"}),60); });
+  $app.querySelectorAll(".cls").forEach(b=>b.onclick=()=>{pick.cls=b.dataset.c;pick.name=null;viewLogin("name");setTimeout(()=>document.getElementById("nameStep")?.scrollIntoView({behavior:"smooth",block:"start"}),60);});
   if(pick.cls) renderNames("");
-  const q=document.getElementById("q"); if(q && pick.cls!=="تجربة" && (STUDENTS[pick.cls]||[]).length) q.oninput=()=>renderNames(q.value.trim());
+  const q=document.getElementById("q"); if(q && !isTrial(pick.cls) && (STUDENTS[pick.cls]||[]).length) q.oninput=()=>renderNames(q.value.trim());
   document.getElementById("go").onclick=async()=>{ if(!pick.cls||!pick.name) return;
     const st=ensureStudent(pick.cls,pick.name); const id=sid(pick.cls,pick.name); DB.session=id; saveDB();
     if(SERVER){ const g=document.getElementById("go"); g.disabled=true; g.textContent="جارٍ تحميل تقدّمك...";
       try{ const r=await Promise.race([call("getStudent",id), new Promise((_,j)=>setTimeout(()=>j(0),8000))]); if(r){ mergeInto(st,JSON.parse(r)); saveDB(); } }catch(e){} }
+    if(stageOf(pick.cls)===2) window.SHOW_NOTE2=true;
     viewHome(); flush(); };
   document.getElementById("tlink").onclick=teacherLogin;
   const ib=document.getElementById("instBtn"); if(ib) ib.onclick=doInstall;
 }
-function clsLabel(c){ return /^\d+$/.test(c) ? "الأول/"+c : c; }
+function clsLabel(c){ c=String(c); if(c==="تجربة2") return "تجربة (الثاني)"; if(/^\d+$/.test(c)) return (+c>=21&&+c<=29) ? "الثاني/"+(+c-20) : "الأول/"+c; return c; }
 function renderNames(f){
-  const box=document.getElementById("names"); const list=(pick.cls==="تجربة"?[]:(STUDENTS[pick.cls]||[])).filter(n=>!(DB.hidden||[]).includes(sid(pick.cls,n)));
+  const box=document.getElementById("names"); const list=(isTrial(pick.cls)?[]:(STUDENTS[pick.cls]||[])).filter(n=>!(DB.hidden||[]).includes(sid(pick.cls,n)));
   const norm=s=>s.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
   const shown=list.filter(n=>!f||norm(n).includes(norm(f)));
-  if(!list.length){ box.innerHTML=`<div class="empty" style="grid-column:1/-1">${pick.cls==="تجربة"?"فصل التجربة: اكتب اسمك ثم اضغط «ابدأ التدريب».":"لم تُضف أسماء هذا الفصل بعد. اكتب اسمك الثلاثي ثم اضغط «ابدأ التدريب»."}</div>`;
-    const q=document.getElementById("q"); q.placeholder=pick.cls==="تجربة"?"اكتب اسمك":"اكتب اسمك الثلاثي"; q.oninput=()=>{pick.name=q.value.trim().replace(/\s+/g," ")||null; document.getElementById("go").disabled=!(pick.name&&(pick.cls==="تجربة"||pick.name.split(" ").length>=2));}; return; }
+  if(!list.length){ box.innerHTML=`<div class="empty" style="grid-column:1/-1">${isTrial(pick.cls)?"فصل التجربة: اكتب اسمك، ثم اضغط «ابدأ التدريب».":"لم تُضف أسماء هذا الفصل بعد. اكتب اسمك الثلاثي، ثم اضغط «ابدأ التدريب»."}</div>`;
+    const q=document.getElementById("q"); q.placeholder=isTrial(pick.cls)?"اكتب اسمك":"اكتب اسمك الثلاثي"; q.oninput=()=>{pick.name=q.value.trim().replace(/\s+/g," ")||null; document.getElementById("go").disabled=!(pick.name&&(isTrial(pick.cls)||pick.name.split(" ").length>=2));}; return; }
   box.innerHTML = shown.length? shown.map(n=>`<button class="nm ${pick.name===n?'on':''}" data-n="${esc(n)}"><span class="av">${esc(n.trim()[0]||"")}</span>${esc(n)}</button>`).join("") : `<div class="empty" style="grid-column:1/-1">لا توجد نتائج مطابقة</div>`;
   box.querySelectorAll(".nm").forEach(b=>b.onclick=()=>{pick.name=b.dataset.n; box.querySelectorAll(".nm").forEach(x=>x.classList.toggle("on",x===b)); document.getElementById("go").disabled=false;});
 }
@@ -1126,10 +1195,11 @@ function studentTop(st){
     <button class="iconbtn" title="الرئيسية" id="tHome">${ICONS.home}</button>
     <button class="iconbtn" title="تسجيل الخروج" id="tOut">${ICONS.out}</button>`);
   document.getElementById("tHome").onclick=viewHome;
-  document.getElementById("tOut").onclick=()=>{DB.session=null;saveDB();pick={cls:null,name:null};viewLogin();};
+  document.getElementById("tOut").onclick=()=>{DB.session=null;saveDB();pick={stage:null,cls:null,name:null};viewLogin();};
   syncBadge();
 }
-function viewEdu(){ scrollTo(0,0);
+function eduLocked(){ const st=curStudent(); return !!(st && stageOf(st.cls)===2); }
+function viewEdu(){ scrollTo(0,0); if(eduLocked()) return viewHome();
   const st=curStudent(); if(!st) return viewLogin(); smExitGuard();
   studentTop(st); const o=overall(st); const sk=streak(st);
   $app.innerHTML=`
@@ -1164,7 +1234,7 @@ function viewEdu(){ scrollTo(0,0);
 }
 
 /* ===================== صفحة الوحدة ===================== */
-function viewUnit(uid){ scrollTo(0,0);
+function viewUnit(uid){ scrollTo(0,0); if(eduLocked()) return viewHome();
   const st=curStudent(); if(!st) return viewLogin(); studentTop(st);
   const U=UNITS[uid-1]; const s=unitStats(st,uid);
   const next=nextIndex(st,uid,"new"); const wrong=uPerm(uid).filter(i=>qStatus(st,uid,i)==="bad");
@@ -1303,7 +1373,7 @@ function mergeStudents(incoming){
 }
 
 /* ===================== لوحة المعلم ===================== */
-let teacherOK=false, tFilter="all", tUnit=0;
+let teacherOK=false, tFilter="all", tUnit=0, tStage="all";
 let TROLE=null, OLDSRV=false;
 function teacherLogin(){
   const m=document.createElement("div"); m.className="modal";
@@ -1401,10 +1471,11 @@ function viewTeacher(){ scrollTo(0,0);
   if(!teacherOK) return teacherLogin();
   setTop(`<span class="chip">${ICONS.users}<span class="lbl"> ${(acct(TCREDS&&TCREDS.u)||ACCOUNTS[0]).title}:</span> ${esc(OLDSRV?ACCOUNTS[0].user:((TCREDS&&TCREDS.u)||ACCOUNTS[0].user))}</span><button class="iconbtn" title="خروج" id="tOut">${ICONS.out}</button>`);
   document.getElementById("tOut").onclick=()=>{teacherOK=false;TCREDS=null;TROLE=null;viewLogin();};
-  const rows=allRows().filter(r=>tFilter==="all"||r.s.cls===tFilter);
+  const rows=allRows().filter(r=>(tStage==="all"||stageOf(r.s.cls)===+tStage)&&(tFilter==="all"||r.s.cls===tFilter));
   const active=rows.filter(r=>r.o.ans>0);
   const avg=k=>active.length?Math.round(active.reduce((a,r)=>a+r.o[k],0)/active.length):0;
-  const cls=classList();
+  const cls=tStage==="all"? [] : classList(tStage);
+  if(tStage==="2") tUnit=6;
   const SM=tUnit===6;
   const head = SM? `<th>تدريبات مكتملة</th><th>متوسط الدرجة</th><th>أفضل درجة</th><th>دقة الكمي</th><th>دقة اللفظي</th><th>أُجيب</th><th>نقاط الذكي</th><th>مرات الخروج</th>`
     : tUnit? `<th>أُجيب</th><th>دقة أول محاولة</th><th>إتقان</th><th>نقاط</th>${UNITS[tUnit-1].objs.map((_,k)=>`<th>هدف ${k+1}</th>`).join("")}`
@@ -1421,8 +1492,9 @@ function viewTeacher(){ scrollTo(0,0);
       <button class="btn btn-ghost" id="xbak">${ICONS.dl} نسخة احتياطية</button>`}
       <input type="file" id="fimp" accept=".json,application/json" multiple class="hidden">
     </div></div>
-  <div class="tabs noprint"><span class="muted" style="align-self:center">الفصل:</span><button class="tab ${tFilter==='all'?'on':''}" data-f="all">الكل</button>${cls.map(c=>`<button class="tab ${tFilter===c?'on':''}" data-f="${esc(c)}">${clsLabel(c)}</button>`).join("")}</div>
-  <div class="tabs noprint"><span class="muted" style="align-self:center">العرض:</span><button class="tab ${!tUnit?'on':''}" data-u="0">ملخص الوحدات</button>${UNITS.map(U=>`<button class="tab ${tUnit===U.id?'on':''}" data-u="${U.id}">${U.name}</button>`).join("")}<button class="tab smarttab ${SM?'on':''}" data-u="6">🧠 سابر الذكي</button></div>
+  <div class="tabs noprint"><span class="muted" style="align-self:center">المرحلة:</span>${[["all","الكل"],["1","الأول الثانوي"],["2","الثاني الثانوي"]].map(([k,t])=>`<button class="tab ${tStage===k?'on':''}" data-st="${k}">${t}</button>`).join("")}</div>
+  ${tStage==="all"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">الفصل:</span><button class="tab ${tFilter==='all'?'on':''}" data-f="all">الكل</button>${cls.map(c=>`<button class="tab ${tFilter===c?'on':''}" data-f="${esc(c)}">${clsLabel(c)}</button>`).join("")}</div>`}
+  ${tStage==="2"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">العرض:</span><button class="tab ${!tUnit?'on':''}" data-u="0">ملخص الوحدات</button>${UNITS.map(U=>`<button class="tab ${tUnit===U.id?'on':''}" data-u="${U.id}">${U.name}</button>`).join("")}<button class="tab smarttab ${SM?'on':''}" data-u="6">🧠 سابر الذكي</button></div>`}
   <div class="kpis">
     <div class="kpi"><b>${rows.length}</b><span>عدد الطلاب</span></div>
     <div class="kpi"><b>${active.length}</b><span>بدؤوا سابر التعليمي</span></div>
@@ -1440,6 +1512,7 @@ function viewTeacher(){ scrollTo(0,0);
   </tbody></table></div>
   ${SERVER?`<p class="muted noprint" style="margin-top:12px;font-size:15px">تصل نتائج الطلاب من جوالاتهم تلقائيًّا متى ما اتصلت بالإنترنت، وتُحفظ أيضًا في ورقة «النتائج» في جدول Google الخاص بك. جميع محاولات الطلاب محفوظة ولا يُحذف منها شيء، والحذف متاح لمشرف المنصة فقط.</p>`:`<p class="muted noprint" style="margin-top:12px;font-size:15px">تُحفظ البيانات على هذا الجهاز. إن تدرّب الطلاب على أجهزة مختلفة فاطلب من كل طالب الضغط على «حفظ ملف نتيجتي»، ثم استورد ملفاتهم من زر «استيراد ملفات الطلاب»، وتُدمج المحاولات دون حذف شيء.</p>`}`;
   $app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{tFilter=b.dataset.f;viewTeacher();});
+  $app.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{tStage=b.dataset.st;tFilter="all";if(tStage==="2")tUnit=6;viewTeacher();});
   $app.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{tUnit=+b.dataset.u;viewTeacher();});
   $app.querySelectorAll("a[data-id]").forEach(a=>a.onclick=e=>{e.preventDefault();studentReport(a.dataset.id);});
   $app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ if(isAdmin()) confirmDelete(b.dataset.del); });
@@ -1508,7 +1581,7 @@ function printReport(){
   const parts=pick.map(n=>{ const c=n.cloneNode(true); c.querySelectorAll(".noprint,button,input").forEach(x=>x.remove());
     c.querySelectorAll("a").forEach(a=>a.replaceWith(document.createTextNode(a.textContent))); return c.outerHTML; }).join("");
   const view = tUnit===6? "سابر الذكي" : tUnit? UNITS[tUnit-1].name : "ملخص سابر التعليمي وسابر الذكي";
-  const scope = tFilter==="all"? "جميع الفصول" : clsLabel(tFilter);
+  const scope = tFilter!=="all"? clsLabel(tFilter) : tStage==="all"? "جميع الفصول" : "فصول "+STAGES[tStage].name;
   const date = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{year:"numeric",month:"long",day:"numeric"});
   const title = "تقرير منصة سابر - "+view+" - "+scope;
   const html=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PRINT_CSS}</style></head><body>
@@ -1523,9 +1596,9 @@ function exportExcel(rows){
   const objHead=[]; UNITS.forEach(U=>U.objs.forEach((_,k)=>objHead.push(`و${U.id}-هدف${k+1}`)));
   const H=["م","اسم الطالب","الفصل",...UNITS.flatMap(U=>[`و${U.id} أُجيب`,`و${U.id} إتقان%`,`و${U.id} دقة%`,`و${U.id} نقاط`]),"الإنجاز الكلي%","الدقة%","الإتقان%","نقاط التعليمي","الوحدات المكتملة",...objHead,"الذكي: تدريبات مكتملة","الذكي: متوسط الدرجة","الذكي: أفضل درجة","الذكي: دقة الكمي%","الذكي: دقة اللفظي%","الذكي: أسئلة مجابة","الذكي: النقاط","الذكي: مرات الخروج",...SM_TOPICS_Q.map(t=>"كمي: "+t+"%"),...SM_TOPICS_V.map(t=>"لفظي: "+t+"%"),"مجموع النقاط","آخر نشاط"];
   const body=rows.map((r,i)=>[i+1,r.s.name,clsLabel(r.s.cls),...r.us.flatMap(u=>[u.answered,u.mastery,u.accuracy,u.pts]),r.o.completion,r.o.accuracy,r.o.mastery,r.o.pts,r.o.done,...r.us.flatMap(u=>u.objs.map(o=>o.pct)),...(m=>[m.done,m.avg,m.best,m.qPct,m.vPct,m.ans,m.pts,m.viol,...SM_TOPICS_Q.map(t=>m.topics&&m.topics[t]!=null?m.topics[t]:""),...SM_TOPICS_V.map(t=>m.topics&&m.topics[t]!=null?m.topics[t]:""),r.o.pts+m.pts])(r.sm||smStats({})),r.s.last?fmtDate(r.s.last):""]);
-  const title=`منصة سابر - تقرير سابر التعليمي وسابر الذكي - ${tFilter==="all"?"جميع الفصول":clsLabel(tFilter)} - ${new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn")}`;
+  const title=`منصة سابر - تقرير سابر التعليمي وسابر الذكي - ${tFilter!=="all"?clsLabel(tFilter):tStage==="all"?"جميع الفصول":"فصول "+STAGES[tStage].name} - ${new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn")}`;
   const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>تقرير سابر</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><style>td,th{border:1px solid #999;padding:4px;font-family:Arial}th{background:#1c3657;color:#fff}</style></head><body dir="rtl"><table><tr><th colspan="${H.length}" style="font-size:16px">${esc(title)}</th></tr><tr>${H.map(h=>`<th>${esc(h)}</th>`).join("")}</tr>${body.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></body></html>`;
-  saveFile(safeName("تقرير سابر "+(tFilter==="all"?"جميع الفصول":"فصل "+tFilter)+" "+new Date().toISOString().slice(0,10))+".xls","﻿"+html,"application/vnd.ms-excel");
+  saveFile(safeName("تقرير سابر "+(tFilter!=="all"?"فصل "+clsLabel(tFilter).replace("/"," "):tStage==="all"?"جميع الفصول":STAGES[tStage].name)+" "+new Date().toISOString().slice(0,10))+".xls","﻿"+html,"application/vnd.ms-excel");
   toast("تم تصدير التقرير");
 }
 
@@ -1605,7 +1678,7 @@ function mergeSmart(cur,s){
 /* ---------- واجهة الاختيار بين المسارين ---------- */
 function viewHome(){ scrollTo(0,0);
   const st=curStudent(); if(!st) return viewLogin(); smExitGuard(); studentTop(st);
-  const o=overall(st), s=smStats(st), L=level(o.pts+s.pts);
+  const o=overall(st), s=smStats(st), L=level(o.pts+s.pts); const lock=stageOf(st.cls)===2;
   $app.innerHTML=`
   <div class="hub-hello">
     <div class="lvl-badge"><span>${L.emoji}</span></div>
@@ -1613,15 +1686,21 @@ function viewHome(){ scrollTo(0,0);
       <div class="bar" style="--uc:var(--accent)"><i style="width:${L.next?Math.round(100*(o.pts+s.pts-L.from)/(L.next[0]-L.from)):100}%"></i></div>
       <p class="muted" style="font-size:15px">${L.next?`باقي ${L.next[0]-(o.pts+s.pts)} نقطة للوصول إلى مستوى «${L.next[1]}» ${L.next[2]}`:"وصلت إلى أعلى مستوى في سابر 👑"}</p></div>
   </div>
+  ${lock?`<div class="note2">${ICONS.info}<div><b>ملحوظة لطلاب الصف الثاني الثانوي:</b> قسم «سابر التعليمي» مخصص لطلاب الصف الأول الثانوي، ومسارك هو «سابر الذكي» للتدرب على اختبار القدرات العامة.</div></div>`:""}
   <h2 style="margin:18px 0 10px">اختر مسارك</h2>
   <div class="paths">
-    <button class="path edu" id="goEdu">
+    ${lock?`<button class="path edu locked" id="goEdu" aria-disabled="true">
+      <span class="lock-badge">${ICONS.lock} مغلق</span>
       <div class="path-ic">${ICONS.book}</div>
       <div class="path-t">سابر التعليمي</div>
-      <div class="path-d">مراجعة الكفايات اللغوية 1-1: خمس وحدات، ومئة سؤال في كل وحدة</div>
+      <div class="path-d">مخصص لطلاب الصف الأول الثانوي (الكفايات اللغوية 1-1)</div>
+    </button>`:`<button class="path edu" id="goEdu">
+      <div class="path-ic">${ICONS.book}</div>
+      <div class="path-t">سابر التعليمي</div>
+      <div class="path-d">مراجعة الكفايات اللغوية 1-1: خمس وحدات، في كل وحدة مئة سؤال</div>
       <div class="bar" style="--uc:#6be2b8"><i style="width:${o.completion}%"></i></div>
       <div class="path-m"><span>الإنجاز ${o.completion}%</span><span>⭐ ${o.pts}</span></div>
-    </button>
+    </button>`}
     <button class="path smart pix" id="goSmart">
       <div class="path-ic glow">${ICONS.brain}</div>
       <div class="path-t">سابر الذكي</div>
@@ -1631,9 +1710,26 @@ function viewHome(){ scrollTo(0,0);
     </button>
   </div>
   ${SERVER?"":`<div class="row noprint" style="margin-top:20px;justify-content:center"><button class="btn btn-ghost" id="exp">${ICONS.dl} حفظ ملف نتيجتي (لتسليمه للمعلم)</button></div>`}`;
-  document.getElementById("goEdu").onclick=viewEdu;
+  document.getElementById("goEdu").onclick=lock?(e=>{ const b=e.currentTarget; b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); toast("سابر التعليمي مخصص لطلاب الصف الأول الثانوي"); }):viewEdu;
+  if(lock && window.SHOW_NOTE2){ window.SHOW_NOTE2=false; note2Modal(); }
   document.getElementById("goSmart").onclick=viewSmart;
   const ex=document.getElementById("exp"); if(ex) ex.onclick=()=>exportStudentFile(st);
+}
+
+function note2Modal(){
+  const m=document.createElement("div"); m.className="modal";
+  m.innerHTML=`<div class="card" style="text-align:center">
+    <div class="note-ic">${ICONS.brain}</div>
+    <h2>أهلًا بك في سابر الذكي</h2>
+    <p style="margin-top:8px">قسم <b>«سابر التعليمي»</b> مخصص لطلاب الصف الأول الثانوي؛ لذلك يظهر لك مغلقًا.</p>
+    <p class="muted" style="margin-top:4px">مسارك هو <b>«سابر الذكي»</b>: تدريبات على اختبار القدرات العامة بقسميه الكمي واللفظي.</p>
+    <div class="row" style="justify-content:center;margin-top:16px;gap:10px">
+      <button class="btn btn-primary" id="n2go">${ICONS.play} ابدأ سابر الذكي</button>
+      <button class="btn btn-ghost" id="n2ok">فهمت</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector("#n2ok").onclick=()=>m.remove();
+  m.querySelector("#n2go").onclick=()=>{ m.remove(); viewSmart(); };
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
 }
 
 /* ---------- صفحة سابر الذكي ---------- */
