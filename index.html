@@ -422,6 +422,36 @@ html{overflow-x:hidden}
 .lb-p{font-weight:800;color:var(--brand-dark);white-space:nowrap}.lb-p small{font-weight:500;color:var(--muted);font-size:12px}
 @media print{.lb .live{display:none}}
 @media (prefers-reduced-motion:reduce){.live i,.lb-card{animation:none}}
+
+/* لوحة الشرف */
+.teacher-link{gap:26px}
+.teacher-link .cp-ic.gold{background:linear-gradient(145deg,#f6c453,#e0942a);box-shadow:0 10px 22px rgba(224,148,42,.35),inset 0 0 0 1px rgba(255,255,255,.25)}
+.honor-hero{display:flex;gap:16px;align-items:center;padding:22px;border-radius:24px;color:#fff;background:linear-gradient(135deg,#1c3657,#24507e 55%,#2a8c9a);box-shadow:var(--shadow)}
+.honor-hero h1{font-size:30px}.honor-hero p{opacity:.9;font-size:16px;line-height:1.7}
+.hh-ic{width:72px;height:72px;flex:none;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#f6c453,#e0942a);color:#fff;animation:float 3.6s ease-in-out infinite}.hh-ic svg{width:40px;height:40px}
+.podium{display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:10px;margin:22px 0 6px}
+.pod{text-align:center;animation:reveal .5s both}
+.pod-m{font-size:40px;line-height:1}.pod.p1 .pod-m{font-size:52px;animation:float 3s ease-in-out infinite}
+.pod-n{font-weight:800;font-size:16.5px;line-height:1.4;margin-top:4px}.pod-c{color:var(--muted);font-size:13.5px}
+.pod-b{margin-top:8px;border-radius:16px 16px 6px 6px;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:8px 4px}
+.pod-b b{font-size:24px;line-height:1.1}.pod-b span{font-size:13px;opacity:.9}
+.pod.p1 .pod-b{height:150px;background:linear-gradient(180deg,#f6c453,#e0942a)}
+.pod.p2 .pod-b{height:118px;background:linear-gradient(180deg,#b9c6d6,#8a9bb0)}
+.pod.p3 .pod-b{height:96px;background:linear-gradient(180deg,#e7a77a,#c47a48)}
+.pod.p2{animation-delay:.12s}.pod.p3{animation-delay:.24s}
+.pod.me .pod-n{color:#17694f}.pod.me .pod-b{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--accent)}
+.honor-list{margin-top:14px;padding:10px 14px}
+.hl-row{display:flex;align-items:center;gap:12px;padding:10px 6px;animation:pop .35s both}
+.hl-row+.hl-row{border-top:1px dashed var(--line)}
+.hl-k{width:34px;height:34px;flex:none;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:800;color:var(--brand)}
+.hl-n{flex:1;min-width:0;font-weight:700;line-height:1.4}.hl-n small{display:block;font-weight:500;color:var(--muted);font-size:13.5px}
+.hl-p{font-weight:800;color:var(--brand-dark);white-space:nowrap}.hl-p small{font-weight:500;color:var(--muted);font-size:12.5px}
+.hl-row.me{background:#e8f7f0;border-radius:12px}
+.honor-btn{margin-top:16px;width:100%;display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:20px;background:#fff;box-shadow:var(--shadow);text-align:right;transition:transform .2s}
+.honor-btn:hover{transform:translateY(-2px)}.honor-btn .hh-ic{width:52px;height:52px;border-radius:16px;animation:none}.honor-btn .hh-ic svg{width:28px;height:28px}
+.honor-btn>svg{width:22px;height:22px;flex:none;color:var(--muted)}.honor-btn b{display:block;font-size:18px;color:var(--brand)}.honor-btn span{color:var(--muted);font-size:14.5px}
+@media (max-width:430px){.pod-n{font-size:14.5px}.pod.p1 .pod-b{height:128px}.pod.p2 .pod-b{height:100px}.pod.p3 .pod-b{height:82px}.honor-hero h1{font-size:25px}}
+@media (prefers-reduced-motion:reduce){.pod,.hl-row,.hh-ic,.pod.p1 .pod-m{animation:none}}
 </style>
 </head>
 <body>
@@ -668,7 +698,7 @@ function viewLogin(anim){
     </div>
   </div>
   ${installBanner()}
-  <div class="teacher-link"><button id="tlink" aria-label="لوحة التحكم"><span class="cp-ic">${ICONS.panel}</span>لوحة التحكم</button></div>`;
+  <div class="teacher-link"><button id="hlink" aria-label="لوحة الشرف"><span class="cp-ic gold">${ICONS.trophy}</span>لوحة الشرف</button><button id="tlink" aria-label="لوحة التحكم"><span class="cp-ic">${ICONS.panel}</span>لوحة التحكم</button></div>`;
   $app.querySelectorAll(".stage").forEach(b=>b.onclick=()=>{ const n=+b.dataset.s; if(pick.stage===n) return; pick={stage:n,cls:null,name:null}; viewLogin("cls"); setTimeout(()=>document.getElementById("clsStep")?.scrollIntoView({behavior:"smooth",block:"start"}),60); });
   $app.querySelectorAll(".cls").forEach(b=>b.onclick=()=>{pick.cls=b.dataset.c;pick.name=null;viewLogin("name");setTimeout(()=>document.getElementById("nameStep")?.scrollIntoView({behavior:"smooth",block:"start"}),60);});
   if(pick.cls) renderNames("");
@@ -680,6 +710,7 @@ function viewLogin(anim){
     if(stageOf(pick.cls)===2) window.SHOW_NOTE2=true;
     viewHome(); flush(); };
   document.getElementById("tlink").onclick=teacherLogin;
+  document.getElementById("hlink").onclick=()=>viewHonor(viewLogin);
   const ib=document.getElementById("instBtn"); if(ib) ib.onclick=doInstall;
 }
 function clsLabel(c){ c=String(c); if(c==="تجربة2") return "تجربة (الثاني)"; if(/^\d+$/.test(c)) return (+c>=21&&+c<=29) ? "الثاني/"+(+c-20) : "الأول/"+c; return c; }
@@ -994,6 +1025,33 @@ function startLiveBoard(){ clearInterval(LB_TIMER); LB_TIMER=setInterval(async()
   if(!document.querySelector("#lb")||document.querySelector(".modal")) return;
   LB_AT=Date.now(); const y=scrollY; viewTeacher(); scrollTo(0,y);
  },60000); }
+/* ===== لوحة الشرف: أعلى عشرة طلاب في الأول الثانوي ===== */
+function shortName(n){ const p=String(n||"").trim().split(/\s+/); return p.length>2? p[0]+" "+p[p.length-1] : p.join(" "); }
+async function viewHonor(back){ scrollTo(0,0); if(typeof smExitGuard==="function") smExitGuard();
+  const me=curStudent();
+  const paint=(data,note)=>{
+    const L=(data&&data.list)||[]; const t=data&&data.t? new Date(data.t).toLocaleTimeString("ar-SA-u-nu-latn",{hour:"numeric",minute:"2-digit"}) : "";
+    const isMe=r=>me && sid(r.cls,r.name)===DB.session;
+    const pod=[1,0,2].map(i=>L[i]?`<div class="pod p${i+1} ${isMe(L[i])?'me':''}"><div class="pod-m">${["🥇","🥈","🥉"][i]}</div><div class="pod-n">${esc(shortName(L[i].name))}</div><div class="pod-c">${esc(clsLabel(L[i].cls))}</div><div class="pod-b"><b>${L[i].pts}</b><span>نقطة</span></div></div>`:`<div class="pod p${i+1} empty-pod"></div>`).join("");
+    $app.innerHTML=`
+    <div class="honor-hero"><div class="hh-ic">${ICONS.trophy}</div><div><h1>لوحة الشرف</h1><p>أعلى عشرة طلاب في الصف الأول الثانوي بمجموع نقاط سابر التعليمي وسابر الذكي</p></div></div>
+    ${L.length?`<div class="podium">${pod}</div>
+    <div class="card honor-list">${L.slice(3).map((r,k)=>`<div class="hl-row ${isMe(r)?'me':''}" style="animation-delay:${k*.05}s"><span class="hl-k">${k+4}</span><span class="hl-n">${esc(shortName(r.name))}<small>${esc(clsLabel(r.cls))}</small></span><span class="hl-p">${r.pts}<small> نقطة</small></span></div>`).join("")||'<p class="muted" style="text-align:center">بقية المراكز تنتظر أبطالها!</p>'}</div>`
+    :`<div class="empty" style="margin-top:16px">${note||"لم تُسجَّل نقاط بعد. كن أول من يدخل لوحة الشرف!"}</div>`}
+    <p class="muted" style="text-align:center;margin-top:10px;font-size:15px">${note&&L.length?note:(t?"آخر تحديث "+t+"، وتتحدث اللوحة كل دقيقة.":"")}</p>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn btn-ghost" id="hback">${ICONS.home} رجوع</button></div>`;
+    document.getElementById("hback").onclick=()=>{ clearTimeout(window.HN_T); (back||viewLogin)(); };
+    if(L.length && me && L.some(isMe)) setTimeout(()=>{ confetti(); toast("اسمك في لوحة الشرف! 🏆"); },400);
+  };
+  const cached=DB.hcache||null;
+  paint(cached, SERVER? null : "لوحة الشرف تحتاج اتصالًا بالإنترنت لعرض أحدث النتائج.");
+  if(!SERVER) return;
+  if(!cached) $app.querySelector(".empty")&&($app.querySelector(".empty").textContent="جارٍ تحميل لوحة الشرف...");
+  const load=async()=>{ try{ const r=await call("honorBoard"); const d=JSON.parse(r); DB.hcache=d; saveDB(); if(document.querySelector(".honor-hero")) paint(d); }
+    catch(e){ if(document.querySelector(".honor-hero")) paint(DB.hcache, DB.hcache? "تعذّر التحديث الآن، وهذه آخر نسخة محفوظة." : "لوحة الشرف غير متاحة الآن. حاول لاحقًا عند الاتصال بالإنترنت."); return; }
+    clearTimeout(window.HN_T); window.HN_T=setTimeout(()=>{ if(document.querySelector(".honor-hero")) load(); },60000); };
+  load();
+}
 async function refreshTeacher(){ if(!SERVER||!TCREDS) return; try{ const r=await call("teacherData",TCREDS.u,TCREDS.p); if(r){ setTeacherData(r); DB.tcache={r,t:Date.now()}; saveDB(); TOFF=null; viewTeacher(); toast("تم تحديث التقارير"); } }catch(e){ toast("تعذّر الاتصال بالإنترنت"); } }
 function viewTeacher(){ scrollTo(0,0);
   if(!teacherOK) return teacherLogin();
@@ -1237,10 +1295,12 @@ function viewHome(){ scrollTo(0,0);
       <div class="path-m"><span>تدريبات مكتملة ${s.done}</span><span>⭐ ${s.pts}</span></div>
     </button>
   </div>
+  <button class="honor-btn" id="goHonor"><span class="hh-ic">${ICONS.trophy}</span><span style="flex:1"><b>لوحة الشرف</b><span>أعلى عشرة طلاب في الصف الأول الثانوي</span></span>${ICONS.next}</button>
   ${SERVER?"":`<div class="row noprint" style="margin-top:20px;justify-content:center"><button class="btn btn-ghost" id="exp">${ICONS.dl} حفظ ملف نتيجتي (لتسليمه للمعلم)</button></div>`}`;
   document.getElementById("goEdu").onclick=lock?(e=>{ const b=e.currentTarget; b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); toast("سابر التعليمي مخصص لطلاب الصف الأول الثانوي"); }):viewEdu;
   if(lock && window.SHOW_NOTE2){ window.SHOW_NOTE2=false; note2Modal(); }
   document.getElementById("goSmart").onclick=viewSmart;
+  document.getElementById("goHonor").onclick=()=>viewHonor(viewHome);
   const ex=document.getElementById("exp"); if(ex) ex.onclick=()=>exportStudentFile(st);
 }
 
