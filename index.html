@@ -551,6 +551,10 @@ function qStatus(st,u,qi){ // none | ok | bad | fix
   const last=a[a.length-1]; if(!last.ok) return "bad";
   return a[0].ok ? "ok" : "fix";
 }
+/* جولات الوحدة: يعيد الطالب الوحدة كاملة بعدد غير محدود من الجولات، وكل محاولة محفوظة */
+function curRound(st,uid){ let r=((st.uround||{})[uid])||1; const u=st.units[uid]||{}; Object.values(u).forEach(a=>a.forEach(x=>{ if((x.r||1)>r) r=x.r||1; })); return r; }
+function rStatus(st,u,qi,r){ const a=attemptsOf(st,u,qi).filter(x=>(x.r||1)===r); if(!a.length) return "none"; if(!a[a.length-1].ok) return "bad"; return a[0].ok?"ok":"fix"; }
+function roundAnswered(st,uid,r){ let n=0; UNITS[uid-1].q.forEach((_,i)=>{ if(rStatus(st,uid,i,r)!=="none") n++; }); return n; }
 function unitStats(st,uid){
   const U=UNITS[uid-1]; const n=U.q.length; let answered=0, correctNow=0, firstOk=0, pts=0, tries=0;
   const objT={}, objC={};
@@ -719,17 +723,17 @@ function viewEdu(){ scrollTo(0,0); if(eduLocked()) return viewHome();
 /* ===================== صفحة الوحدة ===================== */
 function viewUnit(uid){ scrollTo(0,0); if(eduLocked()) return viewHome();
   const st=curStudent(); if(!st) return viewLogin(); studentTop(st);
-  const U=UNITS[uid-1]; const s=unitStats(st,uid);
-  const next=nextIndex(st,uid,"new"); const wrong=uPerm(uid).filter(i=>qStatus(st,uid,i)==="bad");
+  const U=UNITS[uid-1]; const s=unitStats(st,uid); const r=curRound(st,uid); const rAns=roundAnswered(st,uid,r);
+  const next=nextIndex(st,uid,"new"); const wrong=uPerm(uid).filter(i=>rStatus(st,uid,i,r)==="bad");
   $app.innerHTML=`
   <div class="card" style="--uc:${U.color}">
     <div class="uhead"><div class="ic">${ICONS[U.icon]}</div>
-      <div style="flex:1"><h2>${U.name}</h2><p class="muted">أجبت عن ${s.answered} من 100 · نقاطك ${s.pts} · دقة المحاولة الأولى ${s.accuracy}%</p></div>
+      <div style="flex:1"><h2>${U.name}${r>1?` <span class="qnum" style="vertical-align:middle">الجولة ${r}</span>`:""}</h2><p class="muted">${r>1?`أجبت في هذه الجولة عن ${rAns} من 100`:`أجبت عن ${s.answered} من 100`} · نقاطك ${s.pts} · دقة المحاولة الأولى ${s.accuracy}%</p></div>
       <div class="ring" style="--p:${s.mastery};width:96px;height:96px"><div style="width:74px;height:74px"><b style="font-size:20px">${s.mastery}%</b><span>إتقان</span></div></div>
     </div>
-    <div class="bar" style="--uc:${U.color}"><i style="width:${s.completion}%"></i></div>
+    <div class="bar" style="--uc:${U.color}"><i style="width:${Math.round(rAns)}%"></i></div>
     <div class="row" style="margin-top:16px">
-      ${next!==null?`<button class="btn btn-primary" id="cont">${ICONS.play} ${s.answered?"تابع من حيث توقفت":"ابدأ الوحدة"}</button>`:`<span class="badge" style="position:static">${ICONS.trophy} أنهيت جميع الأسئلة</span>`}
+      ${next!==null?`<button class="btn btn-primary" id="cont">${ICONS.play} ${rAns?"تابع من حيث توقفت":(r>1?"ابدأ الجولة "+r:"ابدأ الوحدة")}</button>`:`<button class="btn btn-primary" id="newRound">${ICONS.redo} أعد الوحدة: الجولة ${r+1}</button><span class="badge" style="position:static">${ICONS.trophy} أنهيت الجولة ${r}</span>`}
       ${wrong.length?`<button class="btn btn-gold" id="fix">${ICONS.redo} أعد الأسئلة الخاطئة (${wrong.length})</button>`:""}
       <button class="btn btn-ghost" id="back">${ICONS.home} الوحدات</button>
     </div>
@@ -741,21 +745,23 @@ function viewUnit(uid){ scrollTo(0,0); if(eduLocked()) return viewHome();
   <div class="card" style="margin-top:16px">
     <h3>خريطة الأسئلة</h3>
     <div class="legend"><span><i style="background:#edf1f0"></i>لم يُحل</span><span><i style="background:var(--ok)"></i>صحيح من أول مرة</span><span><i style="background:linear-gradient(135deg,var(--ok) 50%,var(--accent) 50%)"></i>صُحّح بعد خطأ</span><span><i style="background:var(--bad)"></i>خطأ</span></div>
-    <div class="grid">${uPerm(uid).map((i,k)=>{const t=qStatus(st,uid,i);return `<button class="cell ${t==='none'?'':t}" data-i="${i}">${k+1}</button>`;}).join("")}</div>
+    <p class="muted" style="margin:-4px 0 8px;font-size:15px">يمكنك إعادة الوحدة كاملة بعدد غير محدود من الجولات، وتُحفظ كل محاولاتك.</p>
+    <div class="grid">${uPerm(uid).map((i,k)=>{const t=rStatus(st,uid,i,r);return `<button class="cell ${t==='none'?'':t}" data-i="${i}">${k+1}</button>`;}).join("")}</div>
   </div>`;
   const c=document.getElementById("cont"); if(c) c.onclick=()=>viewQuestion(uid,next,"new");
+  const nr=document.getElementById("newRound"); if(nr) nr.onclick=()=>{ const st2=curStudent(); st2.uround=st2.uround||{}; st2.uround[uid]=r+1; saveDB(); toast("بدأت الجولة "+(r+1)+": الأسئلة بترتيب جديد"); viewQuestion(uid,uPerm(uid)[0],"new"); };
   const f=document.getElementById("fix"); if(f) f.onclick=()=>viewQuestion(uid,wrong[0],"fix");
   document.getElementById("back").onclick=viewEdu;
   $app.querySelectorAll(".cell").forEach(b=>b.onclick=()=>viewQuestion(uid,+b.dataset.i,"free"));
 }
 // ترتيب أسئلة الوحدة مختلف لكل طالب (ثابت له على أي جهاز) منعًا للغش
 const _UP={};
-function uPerm(uid){ const k=(DB.session||"")+"#"+uid; if(!_UP[k]) _UP[k]=order((DB.session||"")+"#unitorder",uid,0,UNITS[uid-1].q.length); return _UP[k]; }
+function uPerm(uid){ const st=curStudent(); const r=st?curRound(st,uid):1; const k=(DB.session||"")+"#"+uid+"#"+r; if(!_UP[k]) _UP[k]=order((DB.session||"")+"#unitorder"+(r>1?"#r"+r:""),uid,0,UNITS[uid-1].q.length); return _UP[k]; }
 function uPos(uid,qi){ return uPerm(uid).indexOf(qi); }
 function uAt(uid,pos){ const P=uPerm(uid); return P[(pos+P.length)%P.length]; }
 function nextIndex(st,uid,mode,from){
-  const U=UNITS[uid-1]; const n=U.q.length; const P=uPerm(uid); const start=(from==null?-1:P.indexOf(from));
-  for(let k=1;k<=n;k++){ const i=P[(start+k+n)%n]; const t=qStatus(st,uid,i);
+  const U=UNITS[uid-1]; const n=U.q.length; const P=uPerm(uid); const start=(from==null?-1:P.indexOf(from)); const r=curRound(st,uid);
+  for(let k=1;k<=n;k++){ const i=P[(start+k+n)%n]; const t=rStatus(st,uid,i,r);
     if(mode==="fix"? t==="bad" : t==="none") return i; }
   return null;
 }
@@ -763,15 +769,15 @@ function nextIndex(st,uid,mode,from){
 /* ===================== شاشة السؤال ===================== */
 function viewQuestion(uid,qi,mode){ scrollTo(0,0);
   const st=curStudent(); if(!st) return viewLogin(); studentTop(st);
-  const U=UNITS[uid-1]; const q=U.q[qi]; const s=unitStats(st,uid);
-  const ord=order(DB.session,uid,qi,q[2].length);
+  const U=UNITS[uid-1]; const q=U.q[qi]; const s=unitStats(st,uid); const rr=curRound(st,uid); const rA=roundAnswered(st,uid,rr);
+  const ord=order(DB.session+(rr>1?"|r"+rr:""),uid,qi,q[2].length);
   const prev=attemptsOf(st,uid,qi);
   $app.innerHTML=`
   <div style="--uc:${U.color}">
     <div class="qtop">
       <button class="btn btn-ghost" id="toUnit" style="padding:6px 14px">${ICONS.prev} ${U.name}</button>
-      <div class="bar"><i id="qbar" style="width:${s.completion}%"></i></div>
-      <span class="chip" id="qcnt" style="background:#fff;color:var(--brand-dark)">${s.answered}/100</span>
+      <div class="bar"><i id="qbar" style="width:${rA}%"></i></div>
+      <span class="chip" id="qcnt" style="background:#fff;color:var(--brand-dark)">${rr>1?"ج"+rr+": ":""}${rA}/100</span>
     </div>
     <div class="card qcard">
       <span class="qnum">السؤال ${uPos(uid,qi)+1} من 100</span>${mode==="fix"?' <span class="qnum" style="background:var(--accent-soft);color:#17694f">مراجعة الأخطاء</span>':''}
@@ -800,7 +806,7 @@ function viewQuestion(uid,qi,mode){ scrollTo(0,0);
     const chosen=+b.dataset.o; const ok=chosen===0;
     const stR=curStudent(); stR.units[uid]=stR.units[uid]||{}; const arr=(stR.units[uid][qi]=stR.units[uid][qi]||[]);
     const firstEver=arr.length===0; const hadOk=arr.some(x=>x.ok);
-    arr.push({c:chosen,ok,t:Date.now()}); stR.last=Date.now(); saveDB(); markDirty(DB.session);
+    arr.push(rr>1?{c:chosen,ok,t:Date.now(),r:rr}:{c:chosen,ok,t:Date.now()}); stR.last=Date.now(); saveDB(); markDirty(DB.session);
     $app.querySelectorAll(".opt").forEach(x=>{x.disabled=true; if(+x.dataset.o===0) x.classList.add("right");});
     if(!ok) b.classList.add("wrong");
     const gained = ok ? (firstEver?POINTS_FIRST:(hadOk?0:POINTS_RETRY)) : 0;
@@ -809,11 +815,11 @@ function viewQuestion(uid,qi,mode){ scrollTo(0,0);
     document.getElementById("nextQ").classList.remove("hidden"); document.getElementById("skipQ").classList.add("hidden");
     studentTop(stR);
     if(ok){ const sk=streak(stR); if(sk>0&&sk%10===0){ confetti(); toast("رائع! "+sk+" إجابات صحيحة متتالية 🔥"); } }
-    const s2=unitStats(stR,uid); document.getElementById("qbar").style.width=s2.completion+"%"; document.getElementById("qcnt").textContent=s2.answered+"/100"; if(s2.done && s2.answered===100 && firstEver){ setTimeout(()=>{confetti();toast("أتممت الوحدة كاملة! 🏆");},300); }
+    const s2=unitStats(stR,uid); const ra2=roundAnswered(stR,uid,rr); document.getElementById("qbar").style.width=ra2+"%"; document.getElementById("qcnt").textContent=(rr>1?"ج"+rr+": ":"")+ra2+"/100"; if(s2.done && s2.answered===100 && firstEver){ setTimeout(()=>{confetti();toast("أتممت الوحدة كاملة! 🏆");},300); }
   });
 }
 function praise(){ const p=["أحسنت! إجابة صحيحة","ممتاز! واصل","رائع! أصبت","بارك الله فيك، إجابة دقيقة","إجابة موفقة"]; return p[Math.floor(Math.random()*p.length)]; }
-function unitDone(uid){ confetti(); toast("انتهت الأسئلة في هذا المسار"); viewUnit(uid); }
+function unitDone(uid){ confetti(); toast("أنهيت الجولة، ويمكنك إعادة الوحدة متى شئت"); viewUnit(uid); }
 function flyPoints(x,y,t){ const d=document.createElement("div"); d.className="pts-fly"; d.textContent=t; d.style.left=(x-20)+"px"; d.style.top=(y-20)+"px"; document.body.appendChild(d); setTimeout(()=>d.remove(),1000); }
 
 /* احتفال */
@@ -1229,7 +1235,7 @@ function viewSmart(){ scrollTo(0,0);
   $app.innerHTML=`
   <div class="smart-hero pix">
     <div class="sh-ic glow">${ICONS.brain}</div>
-    <div style="flex:1"><h1>سابر الذكي</h1><p>تدريبات القدرات العامة: كل تدريب 50 سؤالًا كميًّا و50 سؤالًا لفظيًّا</p></div>
+    <div style="flex:1"><h1>سابر الذكي</h1><p>تدريبات القدرات العامة: كل تدريب 50 سؤالًا كميًّا و50 سؤالًا لفظيًّا</p><p style="margin-top:4px;opacity:.9;font-size:15px">عدد التدريبات غير محدود: بعد كل عشرة تدريبات تبدأ جولة جديدة بأسئلة مخلوطة من جديد.</p></div>
   </div>
   <div class="kpis">
     <div class="kpi"><b>${s.done}</b><span>تدريبات مكتملة</span></div>
