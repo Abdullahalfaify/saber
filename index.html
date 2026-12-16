@@ -403,6 +403,25 @@ html{overflow-x:hidden}
 #app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app input,#app textarea,#app table{-webkit-user-select:text;user-select:text}
 .blockscr{max-width:520px;margin:12vh auto;text-align:center;padding:28px;border-radius:22px;background:#fff;box-shadow:0 10px 30px rgba(16,35,63,.12)}
+
+/* لوحة المتصدرين */
+.lb{margin:14px 0;background:linear-gradient(180deg,#fff,#f6fbfa)}
+.lb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lb-top h2{display:flex;align-items:center;gap:8px;font-size:22px}.lb-top h2 svg{width:26px;height:26px;color:#e0a026}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#17694f;background:#e3f7ef;border-radius:999px;padding:3px 12px}
+.live i{width:9px;height:9px;border-radius:50%;background:#2fbf86;box-shadow:0 0 0 0 rgba(47,191,134,.6);animation:livep 1.8s infinite}
+@keyframes livep{70%{box-shadow:0 0 0 8px rgba(47,191,134,0)}100%{box-shadow:0 0 0 0 rgba(47,191,134,0)}}
+.lb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.lb-card{border:1.5px solid var(--line);border-radius:18px;padding:10px 12px;background:#fff;animation:pop .35s both}
+.lb-h{font-weight:800;color:var(--brand);margin-bottom:6px;font-size:17px}
+.lb-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px;font-size:15.5px;line-height:1.5}
+.lb-row+.lb-row{border-top:1px dashed #e4eaf0}
+.lb-row.m1{background:#fff6dc}.lb-row.m2{background:#f2f5f9}.lb-row.m3{background:#fbefe6}
+.lb-m{width:26px;text-align:center;flex:none;font-weight:800;color:var(--muted)}
+.lb-n{flex:1;min-width:0;font-weight:600;line-height:1.45}
+.lb-p{font-weight:800;color:var(--brand-dark);white-space:nowrap}.lb-p small{font-weight:500;color:var(--muted);font-size:12px}
+@media print{.lb .live{display:none}}
+@media (prefers-reduced-motion:reduce){.live i,.lb-card{animation:none}}
 </style>
 </head>
 <body>
@@ -955,11 +974,32 @@ function allRows(){
   }
   return Object.values(map).filter(r=>!isHidden(r.id)).sort((a,b)=> (+a.s.cls||99)-(+b.s.cls||99) || a.s.name.localeCompare(b.s.name,"ar"));
 }
+/* ===== أعلى خمسة طلاب في كل فصل (لحسابات المعلمين) ===== */
+let LB_AT=Date.now(), LB_TIMER=null;
+function lbScore(r){ return ((r.o&&r.o.pts)||0)+((r.sm&&r.sm.pts)||0); }
+function topBoard(rows){
+  const by={}; rows.forEach(r=>{ const c=String(r.s.cls); if(isTrial(c)) return; if(lbScore(r)<=0) return; (by[c]=by[c]||[]).push(r); });
+  const order=classList().filter(c=>by[c]);
+  const medal=["🥇","🥈","🥉","4","5"];
+  const cards=order.map(c=>{ const top=by[c].sort((a,b)=>lbScore(b)-lbScore(a)||((b.sm&&b.sm.avg)||0)-((a.sm&&a.sm.avg)||0)||(b.o.mastery||0)-(a.o.mastery||0)).slice(0,5);
+    return `<div class="lb-card"><div class="lb-h">${esc(clsLabel(c))}</div>${top.map((r,i)=>`<div class="lb-row ${i<3?'m'+(i+1):''}"><span class="lb-m">${medal[i]}</span><span class="lb-n">${esc(r.s.name)}</span><span class="lb-p">${lbScore(r)}<small> نقطة</small></span></div>`).join("")}</div>`; }).join("");
+  const t=new Date(LB_AT); const hh=t.toLocaleTimeString("ar-SA-u-nu-latn",{hour:"numeric",minute:"2-digit"});
+  return `<div class="card lb" id="lb"><div class="lb-top"><h2>${ICONS.trophy} أعلى خمسة طلاب في كل فصل</h2><span class="live"><i></i>تحديث تلقائي، آخر تحديث ${hh}</span></div>
+    <p class="muted" style="margin:2px 0 12px;font-size:15px">الترتيب بمجموع نقاط سابر التعليمي وسابر الذكي، ويتحدث كل دقيقة ما دامت الصفحة مفتوحة.</p>
+    ${cards?`<div class="lb-grid">${cards}</div>`:`<div class="empty">لم يجمع الطلاب نقاطًا بعد في هذا النطاق.</div>`}</div>`;
+}
+function startLiveBoard(){ clearInterval(LB_TIMER); LB_TIMER=setInterval(async()=>{
+  if(!teacherOK || !document.querySelector("#lb") || document.hidden || document.querySelector(".modal")) return;
+  if(SERVER && TCREDS){ try{ const r=await call("teacherData",TCREDS.u,TCREDS.p); if(r){ setTeacherData(r); DB.tcache={r,t:Date.now(),u:TCREDS.u,ph:lhash(TCREDS.u+"|"+TCREDS.p),role:TROLE}; saveDB(); TOFF=null; } }catch(e){ return; } }
+  if(!document.querySelector("#lb")||document.querySelector(".modal")) return;
+  LB_AT=Date.now(); const y=scrollY; viewTeacher(); scrollTo(0,y);
+ },60000); }
 async function refreshTeacher(){ if(!SERVER||!TCREDS) return; try{ const r=await call("teacherData",TCREDS.u,TCREDS.p); if(r){ setTeacherData(r); DB.tcache={r,t:Date.now()}; saveDB(); TOFF=null; viewTeacher(); toast("تم تحديث التقارير"); } }catch(e){ toast("تعذّر الاتصال بالإنترنت"); } }
 function viewTeacher(){ scrollTo(0,0);
   if(!teacherOK) return teacherLogin();
   setTop(`<span class="chip">${ICONS.users}${curAcct().title===curAcct().user?"":`<span class="lbl"> ${curAcct().title}:</span>`} ${esc(OLDSRV?SUPER.user:curAcct().user)}</span><button class="iconbtn" title="خروج" id="tOut">${ICONS.out}</button>`);
-  document.getElementById("tOut").onclick=()=>{teacherOK=false;TCREDS=null;TROLE=null;viewLogin();};
+  document.getElementById("tOut").onclick=()=>{teacherOK=false;TCREDS=null;TROLE=null;clearInterval(LB_TIMER);viewLogin();};
+  if(!isAdmin() && !LB_TIMER) startLiveBoard();
   const rows=allRows().filter(r=>(tStage==="all"||stageOf(r.s.cls)===+tStage)&&(tFilter==="all"||r.s.cls===tFilter));
   const active=rows.filter(r=>r.o.ans>0);
   const avg=k=>active.length?Math.round(active.reduce((a,r)=>a+r.o[k],0)/active.length):0;
@@ -984,6 +1024,7 @@ function viewTeacher(){ scrollTo(0,0);
   <div class="tabs noprint"><span class="muted" style="align-self:center">المرحلة:</span>${[["all","الكل"],["1","الأول الثانوي"],["2","الثاني الثانوي"]].map(([k,t])=>`<button class="tab ${tStage===k?'on':''}" data-st="${k}">${t}</button>`).join("")}</div>
   ${tStage==="all"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">الفصل:</span><button class="tab ${tFilter==='all'?'on':''}" data-f="all">الكل</button>${cls.map(c=>`<button class="tab ${tFilter===c?'on':''}" data-f="${esc(c)}">${clsLabel(c)}</button>`).join("")}</div>`}
   ${tStage==="2"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">العرض:</span><button class="tab ${!tUnit?'on':''}" data-u="0">ملخص الوحدات</button>${UNITS.map(U=>`<button class="tab ${tUnit===U.id?'on':''}" data-u="${U.id}">${U.name}</button>`).join("")}<button class="tab smarttab ${SM?'on':''}" data-u="6">🧠 سابر الذكي</button></div>`}
+  ${isAdmin()?"":topBoard(rows)}
   <div class="kpis">
     <div class="kpi"><b>${rows.length}</b><span>عدد الطلاب</span></div>
     <div class="kpi"><b>${active.length}</b><span>بدؤوا سابر التعليمي</span></div>
