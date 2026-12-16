@@ -974,7 +974,7 @@ function allRows(){
   }
   return Object.values(map).filter(r=>!isHidden(r.id)).sort((a,b)=> (+a.s.cls||99)-(+b.s.cls||99) || a.s.name.localeCompare(b.s.name,"ar"));
 }
-/* ===== أعلى خمسة طلاب في كل فصل (لحسابات المعلمين) ===== */
+/* ===== أعلى خمسة طلاب في كل فصل (لكل حسابات لوحة التحكم) ===== */
 let LB_AT=Date.now(), LB_TIMER=null;
 function lbScore(r){ return ((r.o&&r.o.pts)||0)+((r.sm&&r.sm.pts)||0); }
 function topBoard(rows){
@@ -999,7 +999,7 @@ function viewTeacher(){ scrollTo(0,0);
   if(!teacherOK) return teacherLogin();
   setTop(`<span class="chip">${ICONS.users}${curAcct().title===curAcct().user?"":`<span class="lbl"> ${curAcct().title}:</span>`} ${esc(OLDSRV?SUPER.user:curAcct().user)}</span><button class="iconbtn" title="خروج" id="tOut">${ICONS.out}</button>`);
   document.getElementById("tOut").onclick=()=>{teacherOK=false;TCREDS=null;TROLE=null;clearInterval(LB_TIMER);viewLogin();};
-  if(!isAdmin() && !LB_TIMER) startLiveBoard();
+  if(!LB_TIMER) startLiveBoard();
   const rows=allRows().filter(r=>(tStage==="all"||stageOf(r.s.cls)===+tStage)&&(tFilter==="all"||r.s.cls===tFilter));
   const active=rows.filter(r=>r.o.ans>0);
   const avg=k=>active.length?Math.round(active.reduce((a,r)=>a+r.o[k],0)/active.length):0;
@@ -1024,7 +1024,7 @@ function viewTeacher(){ scrollTo(0,0);
   <div class="tabs noprint"><span class="muted" style="align-self:center">المرحلة:</span>${[["all","الكل"],["1","الأول الثانوي"],["2","الثاني الثانوي"]].map(([k,t])=>`<button class="tab ${tStage===k?'on':''}" data-st="${k}">${t}</button>`).join("")}</div>
   ${tStage==="all"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">الفصل:</span><button class="tab ${tFilter==='all'?'on':''}" data-f="all">الكل</button>${cls.map(c=>`<button class="tab ${tFilter===c?'on':''}" data-f="${esc(c)}">${clsLabel(c)}</button>`).join("")}</div>`}
   ${tStage==="2"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">العرض:</span><button class="tab ${!tUnit?'on':''}" data-u="0">ملخص الوحدات</button>${UNITS.map(U=>`<button class="tab ${tUnit===U.id?'on':''}" data-u="${U.id}">${U.name}</button>`).join("")}<button class="tab smarttab ${SM?'on':''}" data-u="6">🧠 سابر الذكي</button></div>`}
-  ${isAdmin()?"":topBoard(rows)}
+  ${topBoard(rows)}
   <div class="kpis">
     <div class="kpi"><b>${rows.length}</b><span>عدد الطلاب</span></div>
     <div class="kpi"><b>${active.length}</b><span>بدؤوا سابر التعليمي</span></div>
