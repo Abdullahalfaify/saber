@@ -1011,13 +1011,29 @@ function accountsPanel(){
   const m=document.createElement("div"); m.className="modal";
   m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>الحسابات</h2><button class="btn btn-ghost" id="ac">إغلاق</button></div>
    <div class="objs" style="margin-top:10px">${ACCOUNTS.map(a=>`<div class="obj"><p><b>${esc(a.user)}</b><br><small class="muted">${a.role==="admin"?(a.title===a.user?"":a.title+": ")+"كل الصلاحيات":"معلم: اطلاع على النتائج والتدريب فقط"}</small></p><div>${a.own?`<button class="btn btn-ghost rst" data-u="${esc(a.user)}" style="padding:6px 10px;font-size:14px">إعادة تعيين كلمة المرور</button>`:""}</div></div>`).join("")}</div>
-   <p class="muted" style="font-size:14px;margin-top:10px">بعد إعادة التعيين يختار صاحب الحساب كلمة مرور جديدة عند دخوله التالي.</p></div>`;
+   <p class="muted" style="font-size:14px;margin-top:10px">بعد إعادة التعيين يختار صاحب الحساب كلمة مرور جديدة عند دخوله التالي.</p>
+   ${SERVER?`<button class="btn btn-ghost" id="delList" style="margin-top:12px;width:100%">${ICONS.redo} الطلاب المحذوفون واستعادتهم</button>`:""}</div>`;
   document.body.appendChild(m);
   document.getElementById("ac").onclick=()=>m.remove(); m.onclick=e=>{if(e.target===m)m.remove();};
+  const dl=document.getElementById("delList"); if(dl) dl.onclick=()=>{ m.remove(); deletedPanel(); };
   m.querySelectorAll(".rst").forEach(b=>b.onclick=async()=>{ const u=b.dataset.u; b.disabled=true;
     try{ if(SERVER){ const ok=await call("resetPassword",TCREDS.u,TCREDS.p,u); if(!ok) throw 0; } else { if(DB.lpw) delete DB.lpw[u]; saveDB(); }
       b.textContent="تمت إعادة التعيين ✓"; toast("يختار "+u+" كلمة مرور جديدة عند دخوله التالي"); }
     catch(e){ b.disabled=false; toast("تعذّر الاتصال بجدول Google. حاول من شبكة أخرى."); } });
+}
+async function deletedPanel(){
+  const m=document.createElement("div"); m.className="modal";
+  m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>الطلاب المحذوفون</h2><button class="btn btn-ghost" id="dpc">إغلاق</button></div><div id="dpb" style="margin-top:10px"><p class="muted">جارٍ التحميل...</p></div></div>`;
+  document.body.appendChild(m); document.getElementById("dpc").onclick=()=>m.remove(); m.onclick=e=>{if(e.target===m)m.remove();};
+  const box=document.getElementById("dpb");
+  let list; try{ list=JSON.parse(await call("listDeleted",TCREDS.u,TCREDS.p)); }catch(e){ box.innerHTML=`<div class="err">تعذّر تحميل القائمة. تأكد من الاتصال، ومن تحديث كود جدول Google إلى آخر نسخة.</div>`; return; }
+  if(!list.length){ box.innerHTML=`<div class="empty">لا يوجد طلاب محذوفون.</div>`; return; }
+  const fmt=t=>t? new Date(t).toLocaleString("ar-SA-u-nu-latn",{dateStyle:"medium",timeStyle:"short"}) : "";
+  box.innerHTML=`<div class="objs">${list.map(x=>{ const [c,...n]=x.id.split("|"); return `<div class="obj"><p><b>${esc(n.join("|"))}</b> <small class="muted">(${esc(clsLabel(c))})</small><br><small class="muted">${x.by?`حذفه: ${esc(x.by)}، ${fmt(x.t)}`:"حُذف قبل تفعيل سجل الحذف"}${x.backup?"، ونتائجه محفوظة":""}</small></p><div><button class="btn btn-primary rsto" data-id="${esc(x.id)}">استعادة</button></div></div>`; }).join("")}</div>
+   <p class="muted" style="font-size:14px;margin-top:10px">عند الاستعادة يعود الاسم إلى قائمة الطلاب، وتعود النتائج المحفوظة. ومن حُذف قبل تفعيل السجل تعود نتائجه من جهازه عند أول إجابة يحلّها.</p>`;
+  box.querySelectorAll(".rsto").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.textContent="جارٍ الاستعادة...";
+    try{ const ok=await call("restoreStudent",TCREDS.u,TCREDS.p,b.dataset.id); if(!ok) throw 0; HIDDEN.delete(b.dataset.id); b.textContent="تمت الاستعادة ✓"; toast("تمت استعادة الطالب"); refreshTeacher(); }
+    catch(e){ b.disabled=false; b.textContent="استعادة"; toast("تعذّرت الاستعادة. حاول مرة أخرى."); } });
 }
 let TOFF=null; let TCREDS=null, SROWS=null, HIDDEN=new Set();
 function setTeacherData(r){ const d=JSON.parse(r); if(Array.isArray(d)){ SROWS=d; } else { SROWS=d.rows||[]; HIDDEN=new Set(d.hidden||[]); } }
@@ -1147,7 +1163,7 @@ function confirmDelete(id){ if(!isAdmin()) return;
   const m=document.createElement("div"); m.className="modal";
   m.innerHTML=`<div class="card"><div class="row" style="gap:10px;color:var(--bad)">${ICONS.trash}<h2 style="color:var(--ink)">حذف طالب من التقرير</h2></div>
    <p style="margin-top:10px">هل تريد حذف <b>${esc(r.s.name)}</b> (${clsLabel(r.s.cls)}) من التقرير؟</p>
-   <p class="muted" style="font-size:16px">سيُحذف اسمه ونتائجه من التقارير، ولن يظهر اسمه للطلاب في قائمة الدخول. لا يمكن التراجع عن الحذف.</p>
+   <p class="muted" style="font-size:16px">سيُحذف اسمه ونتائجه من التقارير، ولن يظهر اسمه للطلاب في قائمة الدخول، ولن تُحفظ له نتائج جديدة. ويمكن استعادته لاحقًا من «الحسابات» ثم «الطلاب المحذوفون».</p>
    <div class="err hidden" id="derr"></div>
    <div class="row" style="margin-top:16px"><button class="btn btn-danger" id="dgo">${ICONS.trash} نعم، احذف</button><button class="btn btn-ghost" id="dc">إلغاء</button></div></div>`;
   document.body.appendChild(m);
