@@ -472,6 +472,12 @@ html{overflow-x:hidden}
 @keyframes vflow{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
 @media (max-width:430px){.virtue .v-ic{width:52px;height:52px;border-radius:16px}.virtue .v-ic svg{width:27px;height:27px}.virtue .v-t{font-size:15px}.v-link{max-width:30px}}
 @media (prefers-reduced-motion:reduce){.virtue .v-ic,.v-link i{animation:none}}
+
+.susp{cursor:help}
+.susp-box{margin:14px 0;border:1.5px solid #f0d48a;background:#fffaf0}
+.susp-box h3{color:#8a5a00}
+.susp-list{display:flex;flex-wrap:wrap;gap:8px}
+.susp-chip{background:#fff;border:1px solid #f0d48a;color:#6d4d00;font-weight:700}.susp-chip small{font-weight:500;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -588,6 +594,21 @@ function mergeInto(cur,s){
 }
 let syncTimer=null, syncing=false;
 function markDirty(id){ DB.dirty[id]=1; saveDB(); clearTimeout(syncTimer); syncTimer=setTimeout(flush,1200); syncBadge(); }
+/* رصد النشاط غير الطبيعي (نفس قاعدة الخادم): إجابات متتالية أسرع من ثانية ونصف، أو أوقات في المستقبل */
+function flagOf(st){ const ts=[]; Object.values(st.units||{}).forEach(u=>Object.values(u||{}).forEach(a=>(a||[]).forEach(x=>x&&x.t&&ts.push(+x.t))));
+  Object.values(((st.smart||{}).sessions)||{}).forEach(x=>Object.values((x&&x.ans)||{}).forEach(a=>a&&a.t&&ts.push(+a.t)));
+  ts.sort((a,b)=>a-b); let fast=0,fut=0; const now=Date.now(); ts.forEach((t,i)=>{ if(t>now+600000) fut++; if(i&&t-ts[i-1]<1500) fast++; });
+  return {n:ts.length,fast,fut,susp: fut>0 || (fast>=30 && fast/Math.max(1,ts.length)>=0.25)}; }
+/* تنبيه مباشر للطالب عند الإجابة بسرعة غير طبيعية */
+let ANS_T=[], WARN_AT=0;
+function paceCheck(){ const now=Date.now(); ANS_T.push(now); if(ANS_T.length>6) ANS_T.shift();
+  if(ANS_T.length<6 || now-WARN_AT<10*60000) return; for(let i=1;i<ANS_T.length;i++) if(ANS_T[i]-ANS_T[i-1]>=1500) return;
+  WARN_AT=now; ANS_T=[]; const m=document.createElement("div"); m.className="modal";
+  m.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:48px;line-height:1">⚠️</div><h2 style="margin-top:6px">تمهّل قليلًا</h2>
+   <p style="margin-top:8px">رُصدت إجابات متتالية أسرع من أن تُقرأ الأسئلة. سابر وُضعت لتتعلّم وتستعد، لا لجمع النقاط.</p>
+   <p class="muted" style="margin-top:6px;font-size:16px">يظهر هذا النشاط في تقرير المعلم، وقد يُستبعد صاحبه من لوحة الشرف. اقرأ كل سؤال جيدًا قبل أن تجيب.</p>
+   <div class="row" style="justify-content:center;margin-top:14px"><button class="btn btn-primary" id="pw">حسنًا، سأتمهّل</button></div></div>`;
+  document.body.appendChild(m); m.querySelector("#pw").onclick=()=>m.remove(); }
 function attemptCount(st){ let n=0; Object.values(st.units||{}).forEach(u=>Object.values(u||{}).forEach(a=>n+=(a||[]).length)); Object.values(((st.smart||{}).sessions)||{}).forEach(x=>n+=Object.keys((x&&x.ans)||{}).length); return n; }
 async function flush(){
   if(!SERVER||syncing) return; const ids=Object.keys(DB.dirty); if(!ids.length) return syncBadge();
@@ -888,7 +909,7 @@ function viewQuestion(uid,qi,mode){ scrollTo(0,0);
     const chosen=+b.dataset.o; const ok=chosen===0;
     const stR=curStudent(); stR.units[uid]=stR.units[uid]||{}; const arr=(stR.units[uid][qi]=stR.units[uid][qi]||[]);
     const firstEver=arr.length===0; const hadOk=arr.some(x=>x.ok);
-    arr.push(rr>1?{c:chosen,ok,t:Date.now(),r:rr}:{c:chosen,ok,t:Date.now()}); stR.last=Date.now(); saveDB(); markDirty(DB.session);
+    arr.push(rr>1?{c:chosen,ok,t:Date.now(),r:rr}:{c:chosen,ok,t:Date.now()}); paceCheck(); stR.last=Date.now(); saveDB(); markDirty(DB.session);
     $app.querySelectorAll(".opt").forEach(x=>{x.disabled=true; if(+x.dataset.o===0) x.classList.add("right");});
     if(!ok) b.classList.add("wrong");
     const gained = ok ? (firstEver?POINTS_FIRST:(hadOk?0:POINTS_RETRY)) : 0;
@@ -1015,10 +1036,14 @@ function accountsPanel(){
   m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>الحسابات</h2><button class="btn btn-ghost" id="ac">إغلاق</button></div>
    <div class="objs" style="margin-top:10px">${ACCOUNTS.map(a=>`<div class="obj"><p><b>${esc(a.user)}</b><br><small class="muted">${a.role==="admin"?(a.title===a.user?"":a.title+": ")+"كل الصلاحيات":"معلم: اطلاع على النتائج والتدريب فقط"}</small></p><div>${a.own?`<button class="btn btn-ghost rst" data-u="${esc(a.user)}" style="padding:6px 10px;font-size:14px">إعادة تعيين كلمة المرور</button>`:""}</div></div>`).join("")}</div>
    <p class="muted" style="font-size:14px;margin-top:10px">بعد إعادة التعيين يختار صاحب الحساب كلمة مرور جديدة عند دخوله التالي.</p>
-   ${SERVER?`<button class="btn btn-ghost" id="delList" style="margin-top:12px;width:100%">${ICONS.redo} الطلاب المحذوفون واستعادتهم</button>`:""}</div>`;
+   ${SERVER?`<button class="btn btn-ghost" id="delList" style="margin-top:12px;width:100%">${ICONS.redo} الطلاب المحذوفون واستعادتهم</button>
+   <button class="btn btn-ghost" id="scanF" style="margin-top:8px;width:100%">⚠️ فحص جميع الطلاب بحثًا عن نشاط غير طبيعي</button>`:""}</div>`;
   document.body.appendChild(m);
   document.getElementById("ac").onclick=()=>m.remove(); m.onclick=e=>{if(e.target===m)m.remove();};
   const dl=document.getElementById("delList"); if(dl) dl.onclick=()=>{ m.remove(); deletedPanel(); };
+  const sf=document.getElementById("scanF"); if(sf) sf.onclick=async()=>{ sf.disabled=true; sf.textContent="جارٍ الفحص، قد يستغرق دقيقة...";
+    try{ const r=JSON.parse(await call("scanFlags",TCREDS.u,TCREDS.p)); sf.textContent=`تم فحص ${r.n} طالبًا، ورُصد نشاط غير طبيعي عند ${r.susp}`; refreshTeacher(); }
+    catch(e){ sf.disabled=false; sf.textContent="⚠️ فحص جميع الطلاب بحثًا عن نشاط غير طبيعي"; toast("تعذّر الفحص. تأكد من تحديث كود جدول Google."); } };
   m.querySelectorAll(".rst").forEach(b=>b.onclick=async()=>{ const u=b.dataset.u; b.disabled=true;
     try{ if(SERVER){ const ok=await call("resetPassword",TCREDS.u,TCREDS.p,u); if(!ok) throw 0; } else { if(DB.lpw) delete DB.lpw[u]; saveDB(); }
       b.textContent="تمت إعادة التعيين ✓"; toast("يختار "+u+" كلمة مرور جديدة عند دخوله التالي"); }
@@ -1047,9 +1072,9 @@ function allRows(){
   const blank=(n,c)=>({name:n,cls:c,units:{},last:0});
   Object.entries(STUDENTS).forEach(([c,arr])=>arr.forEach(n=>{ const s=blank(n,c); map[sid(c,n)]={id:sid(c,n),s,o:overall(s),us:UNITS.map(U=>unitStats(s,U.id)),sm:smStats(s)}; }));
   if(SERVER && SROWS){
-    SROWS.forEach(r=>{ try{ const sum=JSON.parse(r.sum); map[r.id]={id:r.id,s:{name:r.name,cls:String(r.cls),last:+r.last||0},o:sum.o,us:sum.us,sm:sum.sm||smStats({})}; }catch(e){} });
+    SROWS.forEach(r=>{ try{ const sum=JSON.parse(r.sum); map[r.id]={id:r.id,s:{name:r.name,cls:String(r.cls),last:+r.last||0},o:sum.o,us:sum.us,sm:sum.sm||smStats({}),flag:sum.flag||null}; }catch(e){} });
   } else {
-    Object.entries(DB.students).forEach(([id,s])=>{ map[id]={id,s,o:overall(s),us:UNITS.map(U=>unitStats(s,U.id)),sm:smStats(s)}; });
+    Object.entries(DB.students).forEach(([id,s])=>{ map[id]={id,s,o:overall(s),us:UNITS.map(U=>unitStats(s,U.id)),sm:smStats(s),flag:flagOf(s)}; });
   }
   return Object.values(map).filter(r=>!isHidden(r.id)).sort((a,b)=> (+a.s.cls||99)-(+b.s.cls||99) || a.s.name.localeCompare(b.s.name,"ar"));
 }
@@ -1057,7 +1082,7 @@ function allRows(){
 let LB_AT=Date.now(), LB_TIMER=null;
 function lbScore(r){ return ((r.o&&r.o.pts)||0)+((r.sm&&r.sm.pts)||0); }
 function topBoard(rows){
-  const by={}; rows.forEach(r=>{ const c=String(r.s.cls); if(isTrial(c)) return; if(lbScore(r)<=0) return; (by[c]=by[c]||[]).push(r); });
+  const by={}; rows.forEach(r=>{ const c=String(r.s.cls); if(isTrial(c)) return; if(lbScore(r)<=0) return; if(r.flag&&r.flag.susp) return; (by[c]=by[c]||[]).push(r); });
   const order=classList().filter(c=>by[c]);
   const medal=["🥇","🥈","🥉","4","5"];
   const cards=order.map(c=>{ const top=by[c].sort((a,b)=>lbScore(b)-lbScore(a)||((b.sm&&b.sm.avg)||0)-((a.sm&&a.sm.avg)||0)||(b.o.mastery||0)-(a.o.mastery||0)).slice(0,5);
@@ -1130,6 +1155,7 @@ function viewTeacher(){ scrollTo(0,0);
   <div class="tabs noprint"><span class="muted" style="align-self:center">المرحلة:</span>${[["all","الكل"],["1","الأول الثانوي"],["2","الثاني الثانوي"]].map(([k,t])=>`<button class="tab ${tStage===k?'on':''}" data-st="${k}">${t}</button>`).join("")}</div>
   ${tStage==="all"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">الفصل:</span><button class="tab ${tFilter==='all'?'on':''}" data-f="all">الكل</button>${cls.map(c=>`<button class="tab ${tFilter===c?'on':''}" data-f="${esc(c)}">${clsLabel(c)}</button>`).join("")}</div>`}
   ${tStage==="2"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">العرض:</span><button class="tab ${!tUnit?'on':''}" data-u="0">ملخص الوحدات</button>${UNITS.map(U=>`<button class="tab ${tUnit===U.id?'on':''}" data-u="${U.id}">${U.name}</button>`).join("")}<button class="tab smarttab ${SM?'on':''}" data-u="6">🧠 سابر الذكي</button></div>`}
+  ${(()=>{ const sp=rows.filter(r=>r.flag&&r.flag.susp); return sp.length?`<div class="card susp-box"><h3>⚠️ نشاط غير طبيعي (${sp.length})</h3><p class="muted" style="font-size:15px;margin:2px 0 8px">طلاب أجابوا عن أسئلة كثيرة متتالية بأسرع من ثانية ونصف للسؤال، أو ظهرت في بياناتهم أوقات غير منطقية. يُستبعدون من لوحة الشرف حتى المراجعة.</p><div class="susp-list">${sp.map(r=>`<span class="chip susp-chip">${esc(r.s.name)} <small>(${esc(clsLabel(r.s.cls))}، ${r.flag.fast} من ${r.flag.n})</small></span>`).join("")}</div></div>`:""; })()}
   ${topBoard(rows)}
   <div class="kpis">
     <div class="kpi"><b>${rows.length}</b><span>عدد الطلاب</span></div>
@@ -1144,7 +1170,7 @@ function viewTeacher(){ scrollTo(0,0);
   <div class="tbl-wrap"><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th>${head}<th>آخر نشاط</th>${isAdmin()?`<th class="noprint">حذف</th>`:""}</tr></thead><tbody>
   ${rows.map((r,i)=>{ const m=r.sm||smStats({}); const cells = SM? `<td>${m.done}</td><td><span class="pill ${pcls(m.avg)}">${m.done?m.avg:'—'}</span></td><td>${m.done?m.best:'—'}</td><td><span class="pill ${pcls(m.qPct)}">${m.ans?m.qPct+'%':'—'}</span></td><td><span class="pill ${pcls(m.vPct)}">${m.ans?m.vPct+'%':'—'}</span></td><td>${m.ans}</td><td>${m.pts}</td><td>${m.viol?`<span class="pill p1">${m.viol}</span>`:'0'}</td>` : tUnit? (()=>{const u=r.us[tUnit-1]; return `<td>${u.answered}/100</td><td><span class="pill ${pcls(u.accuracy)}">${u.answered?u.accuracy+'%':'—'}</span></td><td><span class="pill ${pcls(u.mastery)}">${u.mastery}%</span></td><td>${u.pts}</td>${u.objs.map(o=>`<td><span class="pill ${pcls(o.pct)}">${o.pct}%</span></td>`).join("")}`;})()
       : `${r.us.map(u=>`<td><span class="pill ${pcls(u.completion)}">${u.completion}%</span></td>`).join("")}<td><b>${r.o.completion}%</b></td><td><span class="pill ${pcls(r.o.mastery)}">${r.o.mastery}%</span></td><td>${m.done}</td><td><span class="pill ${pcls(m.avg)}">${m.done?m.avg:'—'}</span></td><td>${m.viol?`<span class="pill p1">${m.viol}</span>`:'0'}</td><td><b>${r.o.pts+m.pts}</b></td>`;
-    return `<tr><td>${i+1}</td><td><a href="#" class="link" data-id="${esc(r.id)}">${esc(r.s.name)}</a></td><td>${clsLabel(r.s.cls)}</td>${cells}<td>${r.s.last?fmtDate(r.s.last):'—'}</td>${isAdmin()?`<td class="noprint"><button class="del" title="حذف الطالب من التقرير" data-del="${esc(r.id)}">${ICONS.trash}</button></td>`:""}</tr>`; }).join("") || `<tr><td colspan="20">لا توجد بيانات بعد</td></tr>`}
+    return `<tr><td>${i+1}</td><td><a href="#" class="link" data-id="${esc(r.id)}">${esc(r.s.name)}</a>${r.flag&&r.flag.susp?` <span class="susp" title="نشاط غير طبيعي: ${r.flag.fast} إجابة أسرع من ثانية ونصف من ${r.flag.n}">⚠️</span>`:""}</td><td>${clsLabel(r.s.cls)}</td>${cells}<td>${r.s.last?fmtDate(r.s.last):'—'}</td>${isAdmin()?`<td class="noprint"><button class="del" title="حذف الطالب من التقرير" data-del="${esc(r.id)}">${ICONS.trash}</button></td>`:""}</tr>`; }).join("") || `<tr><td colspan="20">لا توجد بيانات بعد</td></tr>`}
   </tbody></table></div>
   ${SERVER?`<p class="muted noprint" style="margin-top:12px;font-size:15px">تصل نتائج الطلاب من جوالاتهم تلقائيًّا متى ما اتصلت بالإنترنت، وتُحفظ أيضًا في ورقة «النتائج» في جدول Google الخاص بك. جميع محاولات الطلاب محفوظة ولا يُحذف منها شيء، والحذف متاح لمشرف المنصة فقط.</p>`:`<p class="muted noprint" style="margin-top:12px;font-size:15px">تُحفظ البيانات على هذا الجهاز. إن تدرّب الطلاب على أجهزة مختلفة فاطلب من كل طالب الضغط على «حفظ ملف نتيجتي»، ثم استورد ملفاتهم من زر «استيراد ملفات الطلاب»، وتُدمج المحاولات دون حذف شيء.</p>`}`;
   $app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{tFilter=b.dataset.f;viewTeacher();});
@@ -1492,7 +1518,7 @@ function smQuestion(n,i){ scrollTo(0,0);
   $app.querySelectorAll(".opt").forEach(b=>b.onclick=(ev)=>{
     const st2=curStudent(); const x2=smSession(st2,n); if(x2.ans[i]) return;
     const c=+b.dataset.o, ok=c===it[4];
-    x2.ans[i]={c,ok,t:Date.now()}; st2.last=Date.now(); saveDB(); markDirty(DB.session);
+    x2.ans[i]={c,ok,t:Date.now()}; st2.last=Date.now(); saveDB(); markDirty(DB.session); paceCheck();
     $app.querySelectorAll(".opt").forEach(y=>{ y.disabled=true; if(+y.dataset.o===it[4]) y.classList.add("right"); });
     if(!ok) b.classList.add("wrong");
     if(SMRUN){ SMRUN.streak = ok? SMRUN.streak+1 : 0; document.getElementById("stk").textContent=SMRUN.streak; }
