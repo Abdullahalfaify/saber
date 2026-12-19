@@ -588,13 +588,16 @@ function mergeInto(cur,s){
 }
 let syncTimer=null, syncing=false;
 function markDirty(id){ DB.dirty[id]=1; saveDB(); clearTimeout(syncTimer); syncTimer=setTimeout(flush,1200); syncBadge(); }
+function attemptCount(st){ let n=0; Object.values(st.units||{}).forEach(u=>Object.values(u||{}).forEach(a=>n+=(a||[]).length)); Object.values(((st.smart||{}).sessions)||{}).forEach(x=>n+=Object.keys((x&&x.ans)||{}).length); return n; }
 async function flush(){
   if(!SERVER||syncing) return; const ids=Object.keys(DB.dirty); if(!ids.length) return syncBadge();
   syncing=true; syncBadge();
   for(const id of ids){ const st=DB.students[id]; if(!st){ delete DB.dirty[id]; continue; }
     try{ const o=overall(st), us=UNITS.map(U=>unitStats(st,U.id));
       const merged=await call("saveStudent",{id,name:st.name,cls:st.cls,last:st.last,raw:JSON.stringify({units:st.units,smart:st.smart||{sessions:{}},last:st.last}),sum:JSON.stringify({o,us,sm:smStats(st)})});
-      if(merged){ mergeInto(st,JSON.parse(merged)); } delete DB.dirty[id]; saveDB();
+      delete DB.dirty[id];
+      if(merged){ const before=attemptCount(st); mergeInto(st,JSON.parse(merged)); if(attemptCount(st)>before) DB.dirty[id]=1; /* وصلت بيانات من جهاز آخر: نرسل الملخص الكامل */ }
+      saveDB();
     }catch(e){ break; } }
   syncing=false; syncBadge();
   if(Object.keys(DB.dirty).length) { clearTimeout(syncTimer); syncTimer=setTimeout(flush,15000); }
