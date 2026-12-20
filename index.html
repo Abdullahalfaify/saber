@@ -477,6 +477,7 @@ html{overflow-x:hidden}
 .susp-box{margin:14px 0;border:1.5px solid #f0d48a;background:#fffaf0}
 .susp-box h3{color:#8a5a00}
 .susp-list{display:flex;flex-wrap:wrap;gap:8px}
+.unb{margin-inline-start:6px;border:1.5px solid #c98a00;border-radius:999px;padding:1px 10px;font:inherit;font-size:13px;font-weight:700;color:#7a5200;background:#fff6dd;cursor:pointer}
 .susp-chip{background:#fff;border:1px solid #f0d48a;color:#6d4d00;font-weight:700}.susp-chip small{font-weight:500;color:var(--muted)}
 </style>
 </head>
@@ -595,13 +596,33 @@ function mergeInto(cur,s){
 let syncTimer=null, syncing=false;
 function markDirty(id){ DB.dirty[id]=1; saveDB(); clearTimeout(syncTimer); syncTimer=setTimeout(flush,1200); syncBadge(); }
 /* رصد النشاط غير الطبيعي (نفس قاعدة الخادم): إجابات متتالية أسرع من ثانية ونصف، أو أوقات في المستقبل */
-function flagOf(st){ const ts=[]; Object.values(st.units||{}).forEach(u=>Object.values(u||{}).forEach(a=>(a||[]).forEach(x=>x&&x.t&&ts.push(+x.t))));
-  Object.values(((st.smart||{}).sessions)||{}).forEach(x=>Object.values((x&&x.ans)||{}).forEach(a=>a&&a.t&&ts.push(+a.t)));
+function flagOf(st,since){ since=+since||0; const ts=[]; Object.values(st.units||{}).forEach(u=>Object.values(u||{}).forEach(a=>(a||[]).forEach(x=>x&&x.t&&+x.t>since&&ts.push(+x.t))));
+  Object.values(((st.smart||{}).sessions)||{}).forEach(x=>Object.values((x&&x.ans)||{}).forEach(a=>a&&a.t&&+a.t>since&&ts.push(+a.t)));
   ts.sort((a,b)=>a-b); let fast=0,fut=0; const now=Date.now(); ts.forEach((t,i)=>{ if(t>now+600000) fut++; if(i&&t-ts[i-1]<1500) fast++; });
   return {n:ts.length,fast,fut,susp: fut>0 || (fast>=30 && fast/Math.max(1,ts.length)>=0.25)}; }
+/* إيقاف الطالب صاحب النشاط غير الطبيعي حتى يراجع مشرف المنصة */
+function setStatus(st,r){ if(!r) return; if("allowAt" in r) st.allowAt=+r.allowAt||0; if("blocked" in r) st.blocked=!!r.blocked; }
+function isBlocked(st){ if(!st || isTrial(st.cls)) return false; return !!st.blocked || flagOf(st,st.allowAt||0).susp; }
+function guardBlocked(){ const st=curStudent(); if(isBlocked(st)){ viewBlocked(); return true; } return false; }
+function viewBlocked(){ scrollTo(0,0); if(typeof smExitGuard==="function") smExitGuard(); document.querySelectorAll(".modal").forEach(m=>m.remove());
+  const st=curStudent(); if(st){ st.blocked=true; saveDB(); markDirty(DB.session); }
+  setTop(`<button class="iconbtn" id="tOut" title="خروج">${ICONS.out}</button>`);
+  $app.innerHTML=`<div class="blockscr"><div style="font-size:52px;line-height:1">⛔</div><h2 style="margin-top:8px">تم إيقاف تدريبك مؤقتًا</h2>
+    <p style="margin-top:10px">رُصد نشاط غير طبيعي في إجاباتك، مثل الإجابة عن أسئلة كثيرة متتالية في أقل من ثانية ونصف.</p>
+    <p style="margin-top:10px;font-weight:800;color:var(--brand)">عليك مراجعة مشرف المنصة الأستاذ عبدالله الفيفي.</p>
+    <p class="muted" style="margin-top:8px;font-size:15px">محاولاتك محفوظة كما هي، ويُفتح لك التدريب بعد أن يرفع المشرف الإيقاف.</p>
+    <div class="row" style="justify-content:center;margin-top:16px;gap:10px">${SERVER?`<button class="btn btn-primary" id="bchk">${ICONS.redo} تحقّق من رفع الإيقاف</button>`:""}<button class="btn btn-ghost" id="bout">خروج</button></div></div>`;
+  const out=()=>{ DB.session=null; saveDB(); pick={stage:null,cls:null,name:null}; viewLogin(); };
+  document.getElementById("bout").onclick=out; document.getElementById("tOut").onclick=out;
+  const c=document.getElementById("bchk"); if(c) c.onclick=async()=>{ c.disabled=true; c.textContent="جارٍ التحقق...";
+    try{ await flush(); const r=await call("getStudent",DB.session); const st2=curStudent(); if(r&&st2){ const d=JSON.parse(r); mergeInto(st2,d); setStatus(st2,d); saveDB(); }
+      if(!isBlocked(curStudent())){ toast("رُفع الإيقاف، بالتوفيق!"); viewHome(); return; } toast("ما زال الإيقاف قائمًا. راجع مشرف المنصة."); }
+    catch(e){ toast("تعذّر الاتصال. حاول عند توفر الإنترنت."); }
+    c.disabled=false; c.innerHTML=`${ICONS.redo} تحقّق من رفع الإيقاف`; };
+}
 /* تنبيه مباشر للطالب عند الإجابة بسرعة غير طبيعية */
 let ANS_T=[], WARN_AT=0;
-function paceCheck(){ const now=Date.now(); ANS_T.push(now); if(ANS_T.length>6) ANS_T.shift();
+function paceCheck(){ if(isBlocked(curStudent())){ setTimeout(viewBlocked,700); return; } const now=Date.now(); ANS_T.push(now); if(ANS_T.length>6) ANS_T.shift();
   if(ANS_T.length<6 || now-WARN_AT<10*60000) return; for(let i=1;i<ANS_T.length;i++) if(ANS_T[i]-ANS_T[i-1]>=1500) return;
   WARN_AT=now; ANS_T=[]; const m=document.createElement("div"); m.className="modal";
   m.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:48px;line-height:1">⚠️</div><h2 style="margin-top:6px">تمهّل قليلًا</h2>
@@ -617,7 +638,7 @@ async function flush(){
     try{ const o=overall(st), us=UNITS.map(U=>unitStats(st,U.id));
       const merged=await call("saveStudent",{id,name:st.name,cls:st.cls,last:st.last,raw:JSON.stringify({units:st.units,smart:st.smart||{sessions:{}},last:st.last}),sum:JSON.stringify({o,us,sm:smStats(st)})});
       delete DB.dirty[id];
-      if(merged){ const before=attemptCount(st); mergeInto(st,JSON.parse(merged)); if(attemptCount(st)>before) DB.dirty[id]=1; /* وصلت بيانات من جهاز آخر: نرسل الملخص الكامل */ }
+      if(merged){ const before=attemptCount(st); const md=JSON.parse(merged); mergeInto(st,md); setStatus(st,md); if(attemptCount(st)>before) DB.dirty[id]=1; /* وصلت بيانات من جهاز آخر: نرسل الملخص الكامل */ }
       saveDB();
     }catch(e){ break; } }
   syncing=false; syncBadge();
@@ -760,7 +781,7 @@ function viewLogin(anim){
   document.getElementById("go").onclick=async()=>{ if(!pick.cls||!pick.name) return;
     const st=ensureStudent(pick.cls,pick.name); const id=sid(pick.cls,pick.name); DB.session=id; saveDB();
     if(SERVER){ const g=document.getElementById("go"); g.disabled=true; g.textContent="جارٍ تحميل تقدّمك...";
-      try{ const r=await Promise.race([call("getStudent",id), new Promise((_,j)=>setTimeout(()=>j(0),8000))]); if(r){ mergeInto(st,JSON.parse(r)); saveDB(); } }catch(e){} }
+      try{ const r=await Promise.race([call("getStudent",id), new Promise((_,j)=>setTimeout(()=>j(0),8000))]); if(r){ const d=JSON.parse(r); mergeInto(st,d); setStatus(st,d); saveDB(); } }catch(e){} }
     if(stageOf(pick.cls)===2) window.SHOW_NOTE2=true;
     viewHome(); flush(); };
   document.getElementById("tlink").onclick=teacherLogin;
@@ -791,7 +812,7 @@ function studentTop(st){
   syncBadge();
 }
 function eduLocked(){ const st=curStudent(); return !!(st && stageOf(st.cls)===2); }
-function viewEdu(){ scrollTo(0,0); if(eduLocked()) return viewHome();
+function viewEdu(){ scrollTo(0,0); if(guardBlocked()) return; if(eduLocked()) return viewHome();
   const st=curStudent(); if(!st) return viewLogin(); smExitGuard();
   studentTop(st); const o=overall(st); const sk=streak(st);
   $app.innerHTML=`
@@ -826,7 +847,7 @@ function viewEdu(){ scrollTo(0,0); if(eduLocked()) return viewHome();
 }
 
 /* ===================== صفحة الوحدة ===================== */
-function viewUnit(uid){ scrollTo(0,0); if(eduLocked()) return viewHome();
+function viewUnit(uid){ scrollTo(0,0); if(guardBlocked()) return; if(eduLocked()) return viewHome();
   const st=curStudent(); if(!st) return viewLogin(); studentTop(st);
   const U=UNITS[uid-1]; const s=unitStats(st,uid); const r=curRound(st,uid); const rAns=roundAnswered(st,uid,r);
   const next=nextIndex(st,uid,"new"); const wrong=uPerm(uid).filter(i=>rStatus(st,uid,i,r)==="bad");
@@ -872,7 +893,7 @@ function nextIndex(st,uid,mode,from){
 }
 
 /* ===================== شاشة السؤال ===================== */
-function viewQuestion(uid,qi,mode){ scrollTo(0,0);
+function viewQuestion(uid,qi,mode){ scrollTo(0,0); if(guardBlocked()) return;
   const st=curStudent(); if(!st) return viewLogin(); studentTop(st);
   const U=UNITS[uid-1]; const q=U.q[qi]; const s=unitStats(st,uid); const rr=curRound(st,uid); const rA=roundAnswered(st,uid,rr);
   const ord=order(DB.session+(rr>1?"|r"+rr:""),uid,qi,q[2].length);
@@ -1077,7 +1098,7 @@ function allRows(){
   if(SERVER && SROWS){
     SROWS.forEach(r=>{ try{ const sum=JSON.parse(r.sum); map[r.id]={id:r.id,s:{name:r.name,cls:String(r.cls),last:+r.last||0},o:sum.o,us:sum.us,sm:sum.sm||smStats({}),flag:sum.flag||null}; }catch(e){} });
   } else {
-    Object.entries(DB.students).forEach(([id,s])=>{ map[id]={id,s,o:overall(s),us:UNITS.map(U=>unitStats(s,U.id)),sm:smStats(s),flag:flagOf(s)}; });
+    Object.entries(DB.students).forEach(([id,s])=>{ map[id]={id,s,o:overall(s),us:UNITS.map(U=>unitStats(s,U.id)),sm:smStats(s),flag:flagOf(s,s.allowAt||0)}; });
   }
   return Object.values(map).filter(r=>!isHidden(r.id)).sort((a,b)=> (+a.s.cls||99)-(+b.s.cls||99) || a.s.name.localeCompare(b.s.name,"ar"));
 }
@@ -1159,7 +1180,7 @@ function viewTeacher(){ scrollTo(0,0);
   <div class="tabs noprint"><span class="muted" style="align-self:center">المرحلة:</span>${[["all","الكل"],["1","الأول الثانوي"],["2","الثاني الثانوي"]].map(([k,t])=>`<button class="tab ${tStage===k?'on':''}" data-st="${k}">${t}</button>`).join("")}</div>
   ${tStage==="all"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">الفصل:</span><button class="tab ${tFilter==='all'?'on':''}" data-f="all">الكل</button>${cls.map(c=>`<button class="tab ${tFilter===c?'on':''}" data-f="${esc(c)}">${clsLabel(c)}</button>`).join("")}</div>`}
   ${tStage==="2"?"":`<div class="tabs noprint"><span class="muted" style="align-self:center">العرض:</span><button class="tab ${!tUnit?'on':''}" data-u="0">ملخص الوحدات</button>${UNITS.map(U=>`<button class="tab ${tUnit===U.id?'on':''}" data-u="${U.id}">${U.name}</button>`).join("")}<button class="tab smarttab ${SM?'on':''}" data-u="6">🧠 سابر الذكي</button></div>`}
-  ${(()=>{ const sp=rows.filter(r=>r.flag&&r.flag.susp); return sp.length?`<div class="card susp-box"><h3>⚠️ نشاط غير طبيعي (${sp.length})</h3><p class="muted" style="font-size:15px;margin:2px 0 8px">طلاب أجابوا عن أسئلة كثيرة متتالية بأسرع من ثانية ونصف للسؤال، أو ظهرت في بياناتهم أوقات غير منطقية. يُستبعدون من لوحة الشرف حتى المراجعة.</p><div class="susp-list">${sp.map(r=>`<span class="chip susp-chip">${esc(r.s.name)} <small>(${esc(clsLabel(r.s.cls))}، ${r.flag.fast} من ${r.flag.n})</small></span>`).join("")}</div></div>`:""; })()}
+  ${(()=>{ const sp=rows.filter(r=>r.flag&&r.flag.susp); return sp.length?`<div class="card susp-box"><h3>⚠️ نشاط غير طبيعي (${sp.length})</h3><p class="muted" style="font-size:15px;margin:2px 0 8px">طلاب أجابوا عن أسئلة كثيرة متتالية بأسرع من ثانية ونصف للسؤال، أو ظهرت في بياناتهم أوقات غير منطقية. أُوقف تدريبهم وظهرت لهم رسالة بمراجعة مشرف المنصة، ويُستبعدون من لوحة الشرف حتى يُرفع الإيقاف.</p><div class="susp-list">${sp.map(r=>`<span class="chip susp-chip">⛔ ${esc(r.s.name)} <small>(${esc(clsLabel(r.s.cls))}، ${r.flag.fast} من ${r.flag.n})</small>${isAdmin()?` <button class="unb" data-id="${esc(r.id)}">رفع الإيقاف</button>`:""}</span>`).join("")}</div></div>`:""; })()}
   ${topBoard(rows)}
   <div class="kpis">
     <div class="kpi"><b>${rows.length}</b><span>عدد الطلاب</span></div>
@@ -1183,6 +1204,11 @@ function viewTeacher(){ scrollTo(0,0);
   $app.querySelectorAll("a[data-id]").forEach(a=>a.onclick=e=>{e.preventDefault();studentReport(a.dataset.id);});
   $app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ if(isAdmin()) confirmDelete(b.dataset.del); });
   const xa=document.getElementById("xacc"); if(xa) xa.onclick=accountsPanel;
+  $app.querySelectorAll(".unb").forEach(b=>b.onclick=async()=>{ const id=b.dataset.id; b.disabled=true; b.textContent="جارٍ...";
+    try{ if(SERVER){ const ok=await call("unblockStudent",TCREDS.u,TCREDS.p,id); if(!ok) throw 0; await refreshTeacher(); }
+      else { const st=DB.students[id]; if(st){ st.allowAt=Date.now(); st.blocked=false; saveDB(); } viewTeacher(); }
+      toast("رُفع الإيقاف، ويُفتح التدريب للطالب عند تحقّقه من جهازه"); }
+    catch(e){ b.disabled=false; b.textContent="رفع الإيقاف"; toast("تعذّر رفع الإيقاف. تأكد من تحديث كود جدول Google."); } });
   document.getElementById("xtry").onclick=()=>{ TRIAL_OK=true; teacherOK=false; clearInterval(LB_TIMER); LB_TIMER=null; pick={stage:null,cls:null,name:null}; viewLogin(); toast("فصل «تجربة» ظاهر لك الآن في المرحلتين"); };
   document.getElementById("xcsv").onclick=()=>exportExcel(rows);
   document.getElementById("xprint").onclick=printReport;
@@ -1341,7 +1367,7 @@ function mergeSmart(cur,s){
 }
 
 /* ---------- واجهة الاختيار بين المسارين ---------- */
-function viewHome(){ scrollTo(0,0);
+function viewHome(){ scrollTo(0,0); if(guardBlocked()) return;
   const st=curStudent(); if(!st) return viewLogin(); smExitGuard(); studentTop(st);
   const o=overall(st), s=smStats(st), L=level(o.pts+s.pts); const lock=stageOf(st.cls)===2;
   $app.innerHTML=`
@@ -1400,7 +1426,7 @@ function note2Modal(){
 }
 
 /* ---------- صفحة سابر الذكي ---------- */
-function viewSmart(){ scrollTo(0,0);
+function viewSmart(){ scrollTo(0,0); if(guardBlocked()) return;
   const st=curStudent(); if(!st) return viewLogin(); smExitGuard(); studentTop(st);
   const s=smStats(st); const sd=smData(st);
   const nums=Object.keys(sd.sessions).map(Number); const maxN=Math.max(0,...nums);
@@ -1489,7 +1515,7 @@ function smWarn(title,text,cb){
 function smReqFs(){ const el=document.documentElement; if(el.requestFullscreen && !document.fullscreenElement){ el.requestFullscreen({navigationUI:"hide"}).then(()=>{ if(SMRUN) SMRUN.fs=true; }).catch(()=>{}); } }
 
 /* ---------- التدريب ---------- */
-function smStart(n){
+function smStart(n){ if(guardBlocked()) return;
   const st=curStudent(); const sd=smData(st);
   if(!sd.sessions[n]) sd.sessions[n]={ans:{},viol:[],status:"active",start:Date.now()};
   const x=sd.sessions[n]; if(x.status==="paused") x.status="active";
@@ -1499,7 +1525,7 @@ function smStart(n){
   if(i>=100) return smFinish(n);
   smQuestion(n,i);
 }
-function smQuestion(n,i){ scrollTo(0,0);
+function smQuestion(n,i){ scrollTo(0,0); if(guardBlocked()) return;
   const st=curStudent(); const x=smSession(st,n); const comp=smCompose(n); const ref=comp[i]; const it=smItem(ref);
   const answered=Object.keys(x.ans).length; const isQ=ref[0]==="q";
   const ord = it[6]? [0,1,2,3] : order(DB.session+"#sm",n,i,4);
