@@ -759,6 +759,7 @@ const STAGES={
   1:{name:"الأول الثانوي", classes:["1","2","3","4","5","6","7","8","9","10","11","تجربة"]},
   2:{name:"الثاني الثانوي", classes:["21","22","23","24","25","26","27","28","29","تجربة2"]}
 };
+function normName(s){ return String(s||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة(\s|$)/g,"ه$1").replace(/عبد\s+/g,"عبد").replace(/\s+/g," ").trim(); }
 function isTrial(c){ return c==="تجربة"||c==="تجربة2"; }
 function stageOf(c){ c=String(c||""); if(c==="تجربة2") return 2; return (/^\d+$/.test(c) && +c>=21 && +c<=29) ? 2 : 1; }
 function classList(stage){ const base=[...STAGES[1].classes,...STAGES[2].classes]; Object.keys(STUDENTS).forEach(k=>{ if(!base.includes(k)) base.push(k); }); return stage? base.filter(c=>stageOf(c)===+stage) : base; }
@@ -819,6 +820,8 @@ function viewLogin(anim){
   if(pick.cls) renderNames("");
   const q=document.getElementById("q"); if(q && !isTrial(pick.cls) && (STUDENTS[pick.cls]||[]).length) q.oninput=()=>renderNames(q.value.trim());
   document.getElementById("go").onclick=async()=>{ if(!pick.cls||!pick.name) return;
+    { const m=(STUDENTS[pick.cls]||[]).find(n=>normName(n)===normName(pick.name)); if(m) pick.name=m; } // اسم مكتوب يطابق القائمة
+
     const st=ensureStudent(pick.cls,pick.name); const id=sid(pick.cls,pick.name); DB.session=id; saveDB();
     if(SERVER){ const g=document.getElementById("go"); g.disabled=true; g.textContent="جارٍ تحميل تقدّمك...";
       try{ const r=await Promise.race([call("getStudent",id), new Promise((_,j)=>setTimeout(()=>j(0),8000))]); if(r){ const d=JSON.parse(r); mergeInto(st,d); setStatus(st,d); saveDB(); } }catch(e){} }
@@ -832,7 +835,7 @@ function viewLogin(anim){
 function clsLabel(c){ c=String(c); if(c==="تجربة2") return "تجربة (الثاني)"; if(/^\d+$/.test(c)) return (+c>=21&&+c<=29) ? "الثاني/"+(+c-20) : "الأول/"+c; return c; }
 function renderNames(f){
   const box=document.getElementById("names"); const list=(isTrial(pick.cls)?[]:(STUDENTS[pick.cls]||[])).filter(n=>!(DB.hidden||[]).includes(sid(pick.cls,n)));
-  const norm=s=>s.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
+  const norm=s=>normName(s).replace(/ة/g,"ه");
   const shown=list.filter(n=>!f||norm(n).includes(norm(f)));
   if(!list.length){ box.innerHTML=`<div class="empty" style="grid-column:1/-1">${isTrial(pick.cls)?"فصل التجربة: اكتب اسمك، ثم اضغط «ابدأ التدريب».":"لم تُضف أسماء هذا الفصل بعد. اكتب اسمك الثلاثي، ثم اضغط «ابدأ التدريب»."}</div>`;
     const q=document.getElementById("q"); q.placeholder=isTrial(pick.cls)?"اكتب اسمك":"اكتب اسمك الثلاثي"; q.oninput=()=>{pick.name=q.value.trim().replace(/\s+/g," ")||null; document.getElementById("go").disabled=!(pick.name&&(isTrial(pick.cls)||pick.name.split(" ").length>=2));}; return; }
@@ -1124,10 +1127,14 @@ function accountsPanel(){
    <div class="objs" style="margin-top:10px">${ACCOUNTS.map(a=>`<div class="obj" style="display:block"><p><b>${esc(a.user)}</b><br><small class="muted">${a.role==="admin"?(a.title===a.user?"":a.title+": ")+"كل الصلاحيات":(a.title===a.user?"اطلاع على النتائج والتدريب فقط، دون حذف أو تعديل":"معلم: اطلاع على النتائج والتدريب فقط")}</small>${a.own?`<div class="row" style="gap:6px;flex-wrap:nowrap;width:100%;margin-top:8px"><input class="spw" data-u="${esc(a.user)}" type="text" placeholder="كلمة مرور جديدة" autocomplete="off" style="flex:1;min-width:0;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:14px"><button class="btn btn-ghost rst" data-u="${esc(a.user)}" style="padding:6px 10px;font-size:14px">تعيين</button></div>`:""}</p></div>`).join("")}</div>
    <p class="muted" style="font-size:14px;margin-top:10px">يعيّن مشرف المنصة كلمة مرور كل حساب ويسلّمها لصاحبه، ولا يمكن لأحد تعيينها بنفسه. عند تعيين كلمة جديدة تبطل الكلمة السابقة فورًا.</p>
    ${SERVER?`<button class="btn btn-ghost" id="delList" style="margin-top:12px;width:100%">${ICONS.redo} الطلاب المحذوفون واستعادتهم</button>
-   <button class="btn btn-ghost" id="scanF" style="margin-top:8px;width:100%">⚠️ فحص جميع الطلاب بحثًا عن نشاط غير طبيعي</button>`:""}</div>`;
+   <button class="btn btn-ghost" id="scanF" style="margin-top:8px;width:100%">⚠️ فحص جميع الطلاب بحثًا عن نشاط غير طبيعي</button>
+   <button class="btn btn-ghost" id="mergeD" style="margin-top:8px;width:100%">👥 دمج أسماء الطلاب المكررة</button>`:""}</div>`;
   document.body.appendChild(m);
   document.getElementById("ac").onclick=()=>m.remove(); m.onclick=e=>{if(e.target===m)m.remove();};
   const dl=document.getElementById("delList"); if(dl) dl.onclick=()=>{ m.remove(); deletedPanel(); };
+  const md=document.getElementById("mergeD"); if(md) md.onclick=async()=>{ md.disabled=true; md.textContent="جارٍ الدمج...";
+    try{ const r=JSON.parse(await call("mergeDuplicates",TCREDS.u,TCREDS.p)); md.textContent=r.merged?`دُمج ${r.merged} صفًّا مكررًا: ${r.names.join("، ")}`:"لا توجد أسماء مكررة ✓"; refreshTeacher(); }
+    catch(e){ md.disabled=false; md.textContent="👥 دمج أسماء الطلاب المكررة"; toast("تعذّر الدمج. تأكد من تحديث كود جدول Google."); } };
   const sf=document.getElementById("scanF"); if(sf) sf.onclick=async()=>{ sf.disabled=true; sf.textContent="جارٍ الفحص، قد يستغرق دقيقة...";
     try{ const r=JSON.parse(await call("scanFlags",TCREDS.u,TCREDS.p)); sf.textContent=`تم فحص ${r.n} طالبًا، ورُصد نشاط غير طبيعي عند ${r.susp}`; refreshTeacher(); }
     catch(e){ sf.disabled=false; sf.textContent="⚠️ فحص جميع الطلاب بحثًا عن نشاط غير طبيعي"; toast("تعذّر الفحص. تأكد من تحديث كود جدول Google."); } };
