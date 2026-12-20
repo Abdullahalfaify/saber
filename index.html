@@ -985,12 +985,10 @@ function teacherLogin(){
     m.querySelectorAll(".acct").forEach(b=>b.classList.toggle("on",b.dataset.u===sel));
     err.classList.add("hidden");
     box.innerHTML = mode==="create"
-      ? `<p class="muted" style="font-size:15px;margin-top:10px">${acct(sel).title==="معلم"?"أول دخول للأستاذ "+esc(sel):"أول دخول لحساب "+esc(sel)}: اختر كلمة مرور خاصة بك (4 أحرف أو أرقام على الأقل).</p>
-         <label class="field"><span>كلمة المرور الجديدة</span><input id="tp" type="password" autocomplete="new-password"></label>
-         <label class="field"><span>أعد كتابة كلمة المرور</span><input id="tp2" type="password" autocomplete="new-password"></label>`
+      ? `<div class="note2" style="margin-top:12px">${ICONS.lock}<div>لم تُعيَّن كلمة مرور لحساب <b>${esc(sel)}</b> بعد. يعيّنها مشرف المنصة من «الحسابات» ويسلّمها لصاحب الحساب.<input id="tp" type="hidden"></div></div>`
       : `<label class="field"><span>كلمة المرور</span><input id="tp" type="password" autocomplete="current-password"></label>`;
-    go.textContent = mode==="create" ? "حفظ كلمة المرور والدخول" : "دخول";
-    const tp=document.getElementById("tp"); tp.onkeydown=e=>{ if(e.key==="Enter") submit(); }; setTimeout(()=>tp.focus(),30);
+    go.textContent = "دخول"; go.disabled = mode==="create";
+    const tp=document.getElementById("tp"); if(mode!=="create"){ tp.onkeydown=e=>{ if(e.key==="Enter") submit(); }; setTimeout(()=>tp.focus(),30); }
   };
   const choose=async(u)=>{ sel=u; mode="login"; draw();
     const a=acct(u); if(!a.own) return;
@@ -1002,7 +1000,8 @@ function teacherLogin(){
     DB.lastTeacher=u; saveDB(); teacherOK=true; m.remove(); viewTeacher(); };
   const submit=async()=>{
     const u=sel, a=acct(u), p=document.getElementById("tp").value.trim();
-    if(mode==="create"){
+    if(mode==="create") return;
+    if(false){
       const p2=document.getElementById("tp2").value.trim();
       if(p.length<4) return showErr("كلمة المرور قصيرة، اكتب 4 أحرف أو أرقام على الأقل.");
       if(p!==p2) return showErr("كلمتا المرور غير متطابقتين.");
@@ -1036,8 +1035,8 @@ function isAdmin(){ return TROLE==="admin"; }
 function accountsPanel(){
   const m=document.createElement("div"); m.className="modal";
   m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>الحسابات</h2><button class="btn btn-ghost" id="ac">إغلاق</button></div>
-   <div class="objs" style="margin-top:10px">${ACCOUNTS.map(a=>`<div class="obj"><p><b>${esc(a.user)}</b><br><small class="muted">${a.role==="admin"?(a.title===a.user?"":a.title+": ")+"كل الصلاحيات":(a.title===a.user?"اطلاع على النتائج والتدريب فقط، دون حذف أو تعديل":"معلم: اطلاع على النتائج والتدريب فقط")}</small></p><div>${a.own?`<button class="btn btn-ghost rst" data-u="${esc(a.user)}" style="padding:6px 10px;font-size:14px">إعادة تعيين كلمة المرور</button>`:""}</div></div>`).join("")}</div>
-   <p class="muted" style="font-size:14px;margin-top:10px">بعد إعادة التعيين يختار صاحب الحساب كلمة مرور جديدة عند دخوله التالي.</p>
+   <div class="objs" style="margin-top:10px">${ACCOUNTS.map(a=>`<div class="obj" style="display:block"><p><b>${esc(a.user)}</b><br><small class="muted">${a.role==="admin"?(a.title===a.user?"":a.title+": ")+"كل الصلاحيات":(a.title===a.user?"اطلاع على النتائج والتدريب فقط، دون حذف أو تعديل":"معلم: اطلاع على النتائج والتدريب فقط")}</small>${a.own?`<div class="row" style="gap:6px;flex-wrap:nowrap;width:100%;margin-top:8px"><input class="spw" data-u="${esc(a.user)}" type="text" placeholder="كلمة مرور جديدة" autocomplete="off" style="flex:1;min-width:0;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:14px"><button class="btn btn-ghost rst" data-u="${esc(a.user)}" style="padding:6px 10px;font-size:14px">تعيين</button></div>`:""}</p></div>`).join("")}</div>
+   <p class="muted" style="font-size:14px;margin-top:10px">يعيّن مشرف المنصة كلمة مرور كل حساب ويسلّمها لصاحبه، ولا يمكن لأحد تعيينها بنفسه. عند تعيين كلمة جديدة تبطل الكلمة السابقة فورًا.</p>
    ${SERVER?`<button class="btn btn-ghost" id="delList" style="margin-top:12px;width:100%">${ICONS.redo} الطلاب المحذوفون واستعادتهم</button>
    <button class="btn btn-ghost" id="scanF" style="margin-top:8px;width:100%">⚠️ فحص جميع الطلاب بحثًا عن نشاط غير طبيعي</button>`:""}</div>`;
   document.body.appendChild(m);
@@ -1046,10 +1045,12 @@ function accountsPanel(){
   const sf=document.getElementById("scanF"); if(sf) sf.onclick=async()=>{ sf.disabled=true; sf.textContent="جارٍ الفحص، قد يستغرق دقيقة...";
     try{ const r=JSON.parse(await call("scanFlags",TCREDS.u,TCREDS.p)); sf.textContent=`تم فحص ${r.n} طالبًا، ورُصد نشاط غير طبيعي عند ${r.susp}`; refreshTeacher(); }
     catch(e){ sf.disabled=false; sf.textContent="⚠️ فحص جميع الطلاب بحثًا عن نشاط غير طبيعي"; toast("تعذّر الفحص. تأكد من تحديث كود جدول Google."); } };
-  m.querySelectorAll(".rst").forEach(b=>b.onclick=async()=>{ const u=b.dataset.u; b.disabled=true;
-    try{ if(SERVER){ const ok=await call("resetPassword",TCREDS.u,TCREDS.p,u); if(!ok) throw 0; } else { if(DB.lpw) delete DB.lpw[u]; saveDB(); }
-      b.textContent="تمت إعادة التعيين ✓"; toast("يختار "+u+" كلمة مرور جديدة عند دخوله التالي"); }
-    catch(e){ b.disabled=false; toast("تعذّر الاتصال بجدول Google. حاول من شبكة أخرى."); } });
+  m.querySelectorAll(".rst").forEach(b=>b.onclick=async()=>{ const u=b.dataset.u; const inp=m.querySelector(`.spw[data-u="${CSS.escape(u)}"]`); const np=(inp.value||"").trim();
+    if(np.length<4) return toast("اكتب كلمة مرور من 4 أحرف أو أرقام على الأقل");
+    b.disabled=true;
+    try{ if(SERVER){ const ok=await call("adminSetPassword",TCREDS.u,TCREDS.p,u,np); if(!ok) throw 0; } else { DB.lpw=DB.lpw||{}; DB.lpw[u]=lhash(u+"|"+np); saveDB(); }
+      b.textContent="تم ✓"; inp.value=""; toast("عُيّنت كلمة مرور "+u+"، سلّمها له"); }
+    catch(e){ b.disabled=false; toast("تعذّر التعيين. تأكد من الاتصال ومن تحديث كود جدول Google."); } });
 }
 async function deletedPanel(){
   const m=document.createElement("div"); m.className="modal";
