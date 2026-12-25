@@ -1,5 +1,5 @@
 // عامل الخدمة: يحفظ سابر في الجهاز ليعمل دون إنترنت
-const CACHE = "saber-v28";
+const CACHE = "saber-v29";
 const SHELL = ["./", "index.html", "config.js", "saber-logo.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
