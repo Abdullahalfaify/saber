@@ -3,6 +3,7 @@
 الملفات في هذا المجلد ترفع كلها كما هي إلى GitHub Pages:
   index.html            التطبيق كاملًا (سابر التعليمي + سابر الذكي)
   config.js             ضع فيه رابط النشر من Google Apps Script
+  saber-logo.js         الشعار المتحرك في شاشة الدخول والشريط العلوي
   sw.js                 يحفظ التطبيق في جهاز الطالب ليعمل دون إنترنت
   manifest.webmanifest  اسم التطبيق وأيقونته عند التثبيت
   icon-*.png و apple-touch-icon.png   أيقونات سابر

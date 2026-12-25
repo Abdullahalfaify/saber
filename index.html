@@ -18,6 +18,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>window.SABER_PWA=1;</script>
 <script src="config.js"></script>
+<script src="saber-logo.js"></script>
 <title>منصة سابر | التعليمي والذكي</title>
 <style>
 :root{
@@ -605,7 +606,7 @@ const ICONS = {
  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.5 2 5 5"/></svg>'
 };
 const LOGO_FALLBACK = '<svg viewBox="0 0 48 48" width="100%" height="100%"><rect width="48" height="48" rx="12" fill="#0e6e62"/><path d="M14 30c3 4 17 4 20-2s-14-6-12-12 14-4 15 0" fill="none" stroke="#d4a72c" stroke-width="4" stroke-linecap="round"/></svg>';
-function logoHTML(){ return LOGO ? '<img alt="شعار سابر" src="'+LOGO+'">' : LOGO_FALLBACK; }
+function logoHTML(mode){ if(window.customElements && customElements.get("saber-logo")) return '<saber-logo'+(mode?' mode="'+mode+'"':'')+'></saber-logo>'; return LOGO ? '<img alt="شعار سابر" src="'+LOGO+'">' : LOGO_FALLBACK; }
 
 /* ===================== التخزين ===================== */
 // SERVER: يعمل حين تُفتح الصفحة من رابط Google Apps Script، فتُرسل النتائج إلى جدول المعلم
@@ -753,7 +754,7 @@ document.addEventListener("keydown",e=>{ if(inTeacher()) return; const k=(e.key|
 const AUTOMATED = !!navigator.webdriver;
 function blockedView(){ $app.innerHTML=`<div class="blockscr"><div style="font-size:46px">🛡️</div><h2>لا يمكن فتح سابر بهذه الطريقة</h2><p class="muted" style="margin-top:8px">المنصة مخصصة لتدريب الطالب بنفسه، ولا تعمل عبر أدوات التصفح الآلي أو مساعدات الذكاء الاصطناعي. افتحها من متصفح الجوال أو الكمبيوتر مباشرة.</p></div>`; }
 function setTop(html){document.getElementById("topInfo").innerHTML=html||"";}
-document.getElementById("logoSmall").innerHTML=logoHTML();
+document.getElementById("logoSmall").innerHTML=logoHTML("once");
 /* المراحل: الأول الثانوي فصوله 1-11، والثاني الثانوي فصوله مرمزة 21-29 (21 = الثاني/1) */
 const STAGES={
   1:{name:"الأول الثانوي", classes:["1","2","3","4","5","6","7","8","9","10","11","تجربة"]},
