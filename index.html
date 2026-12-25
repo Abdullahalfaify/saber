@@ -1087,7 +1087,7 @@ function teacherLogin(){
   m.querySelectorAll(".acct").forEach(b=>b.onclick=()=>choose(b.dataset.u));
   const enter=(u,r,role,offline)=>{ TCREDS={u,p:document.getElementById("tp").value.trim()}; TROLE=role; setTeacherData(r);
     if(!offline){ DB.tcache={r,t:Date.now(),u,ph:lhash(u+"|"+TCREDS.p),role}; TOFF=null; } else TOFF=DB.tcache.t;
-    DB.lastTeacher=u; saveDB(); teacherOK=true; m.remove(); viewTeacher(); };
+    DB.lastTeacher=u; saveDB(); teacherOK=true; try{ viewTeacher(); }catch(e){ teacherOK=false; throw e; } m.remove(); };
   const submit=async()=>{
     const u=sel, a=acct(u), p=document.getElementById("tp").value.trim();
     if(mode==="create") return;
@@ -1102,15 +1102,17 @@ function teacherLogin(){
       go.disabled=false; mode="login";
     }
     if(!p) return showErr("اكتب كلمة المرور.");
-    if(SERVER){ go.textContent="جارٍ جلب التقارير...";
-      try{ let r=await call("teacherData",u,p); go.textContent="دخول";
+    if(SERVER){ go.textContent="جارٍ جلب التقارير..."; let r, netErr=false;
+      try{ r=await call("teacherData",u,p); }catch(e){ netErr=true; }
+      if(!netErr) try{ go.textContent="دخول";
         // توافق مع كود الجدول القديم (قبل إضافة الحسابات) حتى يُحدَّث
         if(r===null && a.role==="admin" && !a.own && p===ADMIN_PASS){ const r2=await call("teacherData","أبو نواف",p).catch(()=>null);
           if(r2!==null){ OLDSRV=true; enter(u,r2,"admin",false); TCREDS.u="أبو نواف"; return; } }
         if(r===null) return showErr(a.own ? "كلمة المرور غير صحيحة. إذا كان هذا أول دخول لك فتأكد أن مشرف المنصة حدّث كود جدول Google." : "كلمة المرور غير صحيحة.");
         let role=a.role; try{ const d=JSON.parse(r); if(d.role) role=d.role; }catch(e){}
         return enter(u,r,role,false); }
-      catch(e){ go.textContent="دخول";
+      catch(e){ go.textContent="دخول"; console.error(e); return showErr("حدث خطأ أثناء عرض التقارير. صوّر هذه الرسالة وأرسلها للدعم: "+esc(String(e&&e.message||e))); }
+      { go.textContent="دخول";
         const c=DB.tcache; if(c && c.u===u && c.ph===lhash(u+"|"+p)) return enter(u,c.r,c.role||a.role,true);
         return showErr("تعذّر الوصول إلى جدول Google من هذه الشبكة"+(c&&c.u!==u?"":"، ولا يوجد تقرير محفوظ لحسابك على هذا الجهاز")+". افتح التقارير مرة واحدة من شبكة أخرى (بيانات الجوال مثلًا)، وبعدها يظهر آخر تقرير حتى على شبكة المدرسة."); } }
     const ok = !a.own ? p===ADMIN_PASS : (DB.lpw||{})[u]===lhash(u+"|"+p);
@@ -1169,7 +1171,12 @@ function allRows(){
   const blank=(n,c)=>({name:n,cls:c,units:{},last:0});
   Object.entries(STUDENTS).forEach(([c,arr])=>arr.forEach(n=>{ const s=blank(n,c); map[sid(c,n)]={id:sid(c,n),s,o:overall(s),us:UNITS.map(U=>unitStats(s,U.id)),sm:smStats(s)}; }));
   if(SERVER && SROWS){
-    SROWS.forEach(r=>{ try{ const sum=JSON.parse(r.sum); map[r.id]={id:r.id,s:{name:r.name,cls:String(r.cls),last:+r.last||0},o:sum.o,us:(sum.us||[]).concat(sum.us2||semUnits(2).map(U=>unitStats({units:{}},U.id))),sm:sum.sm||smStats({}),flag:sum.flag||null}; }catch(e){} });
+    SROWS.forEach(r=>{ try{ if(!r||!r.id) return; let sum={}; try{ sum=JSON.parse(r.sum)||{}; }catch(e){}
+      const e0={units:{}}, o0=overall(e0);
+      const u1=UNITS.filter(U=>U.sem!==2).map((U,k)=>Object.assign(unitStats(e0,U.id),(sum.us||[])[k]||{}));
+      const u2=semUnits(2).map((U,k)=>Object.assign(unitStats(e0,U.id),(sum.us2||[])[k]||{}));
+      map[r.id]={id:r.id,s:{name:String(r.name||String(r.id).split("|").slice(1).join("|")),cls:String(r.cls||String(r.id).split("|")[0]),last:+r.last||0},
+        o:Object.assign(o0,sum.o||{}),us:u1.concat(u2),sm:Object.assign(smStats({}),sum.sm||{}),flag:sum.flag||null}; }catch(e){} });
   } else {
     Object.entries(DB.students).forEach(([id,s])=>{ map[id]={id,s,o:overall(s),us:UNITS.map(U=>unitStats(s,U.id)),sm:smStats(s),flag:flagOf(s,s.allowAt||0)}; });
   }
